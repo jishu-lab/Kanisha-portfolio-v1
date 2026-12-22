@@ -1,0 +1,31 @@
+{#
+    The screening room. With WebGL the media below is projected inside the 3D room and only
+    the captions are drawn by the browser. Without it this is a plain grid of projects.
+#}
+<section id="projects" class="act act-projects" style="--count: {{ projects|length }}" aria-labelledby="projects-title">
+    <div class="pin pin-front reel">
+        <h2 id="projects-title">Projects</h2>
+        <div class="reel-screen"></div>
+        <ol class="reel-list">
+            {% for project in projects %}
+                <li class="reel-item" data-room="{{ project.room }}">
+                    {% if project.video %}
+                        <video class="reel-media" src="{{ asset(project.video) }}" poster="{{ asset(project.image) }}" controls muted loop playsinline preload="none" tabindex="-1"></video>
+                    {% else %}
+                        <img class="reel-media" src="{{ asset(project.image) }}" alt="" loading="lazy">
+                    {% endif %}
+                    <h3><span>{{ project.title }}</span></h3>
+                    <p>{{ project.role }}</p>
+                    {% if project.url %}
+                        <a href="{{ project.url }}">View project<span class="sr-only">: {{ project.title }}</span></a>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ol>
+        <div class="reel-nav">
+            <button type="button" data-step="-1" aria-label="Previous project"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4L7 12L15 20"/></svg></button>
+            <span class="reel-count" aria-live="polite"><span class="sr-only">Project </span><b>1</b> / {{ projects|length }}</span>
+            <button type="button" data-step="1" aria-label="Next project"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L17 12L9 20"/></svg></button>
+        </div>
+    </div>
+</section>

@@ -4,6 +4,14 @@
     scroll sequence draws the K inside it.
 #}
 <div class="wall" aria-hidden="true">
+    <svg width="0" height="0" class="absolute">
+        <defs>
+            <g id="glasses" transform="translate(150 193) rotate(-2)">
+                <path fill="#e3170a" fill-rule="evenodd" d="M-138-52C-100-62-44-60-20-50C-10-45 10-45 20-50C44-60 100-62 138-52L134-30C130 6 122 34 108 48C88 60 48 60 32 48C20 36 14 4 8-14C4-22-4-22-8-14C-14 4-20 36-32 48C-48 60-88 60-108 48C-122 34-130 6-134-30ZM-112-34C-112-6-106 20-94 32C-80 40-56 40-46 32C-36 20-30-8-30-32C-48-42-92-42-112-34ZM112-34C92-42 48-42 30-32C30-8 36 20 46 32C56 40 80 40 94 32C106 20 112-6 112-34Z"/>
+                <path fill="#ffd21f" fill-opacity=".55" style="mix-blend-mode:multiply" d="M-112-34C-112-6-106 20-94 32C-80 40-56 40-46 32C-36 20-30-8-30-32C-48-42-92-42-112-34ZM112-34C92-42 48-42 30-32C30-8 36 20 46 32C56 40 80 40 94 32C106 20 112-6 112-34Z"/>
+            </g>
+        </defs>
+    </svg>
     <div class="wall-col" data-col="-2">
         <svg class="poster" viewBox="0 0 300 400">
             <rect width="300" height="400" fill="#ffd21f"/>
@@ -15,9 +23,15 @@
     </div>
 
     <div class="wall-col" data-col="-1">
-        <svg class="poster" viewBox="0 0 300 400">
-            <rect width="300" height="400" fill="#1b0710"/>
-            <path class="halftone" fill="#ffa6d6"/>
+        <svg class="poster wide-only" viewBox="0 0 300 400">
+            <image href="{{ asset('images/kanisha-halftone.webp') }}" width="300" height="400"/>
+            <use href="#glasses"/>
+        </svg>
+        <svg class="poster tall-only" viewBox="0 0 300 400">
+            <rect width="300" height="400" fill="#f6f4ff"/>
+            {% for ink in ['#ffd21f', '#ff5fb0', '#2b2bff'] %}
+                <use href="#g-h" fill="{{ ink }}" style="mix-blend-mode:multiply" transform="translate({{ 26 + loop.index0 * 26 }} {{ 330 + loop.index0 * 24 }}) scale(.36 .4)"/>
+            {% endfor %}
         </svg>
         <svg class="poster" viewBox="0 0 300 400">
             <rect width="300" height="400" fill="#00c853"/>
@@ -48,7 +62,11 @@
                 <path class="edit-cursor" d="M0 0V62L17 47L29 74L42 68L30 42L52 40Z" fill="#fff" stroke="#1b0710" stroke-width="4" stroke-linejoin="round"/>
             </g>
         </svg>
-        <svg class="poster" viewBox="0 0 300 400">
+        <svg class="poster tall-only" viewBox="0 0 300 400">
+            <image href="{{ asset('images/kanisha-halftone.webp') }}" width="300" height="400"/>
+            <use href="#glasses"/>
+        </svg>
+        <svg class="poster wide-only" viewBox="0 0 300 400">
             <rect width="300" height="400" fill="#f6f4ff"/>
             {% for ink in ['#ffd21f', '#ff5fb0', '#2b2bff'] %}
                 <use href="#g-h" fill="{{ ink }}" style="mix-blend-mode:multiply" transform="translate({{ 26 + loop.index0 * 26 }} {{ 330 + loop.index0 * 24 }}) scale(.36 .4)"/>

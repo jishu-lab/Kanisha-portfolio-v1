@@ -51,7 +51,7 @@ body {
 .act-top { height: 200svh; background: var(--color-pink); color: #5c0a12; }
 .act-design { height: 460svh; background: var(--color-cobalt); color: #fff; }
 .act-video { height: 470svh; background: var(--color-yellow); color: #14106b; }
-.act-vfx { height: 480svh; background: var(--color-green); color: #00210e; }
+.act-vfx { height: 640svh; background: var(--color-green); color: #00210e; }
 
 .pin {
     grid-area: 1 / 1;
@@ -104,7 +104,25 @@ h2 {
 .wordmark { display: block; width: 100%; height: auto; overflow: visible; }
 .wordmark-tall { display: none; }
 .act-top .pin { display: grid; align-items: end; padding: 4.5rem var(--gutter) clamp(1.5rem, 5svh, 4rem); }
-.act-top .wordmark { color: var(--color-red); }
+.act-top .wordmark { position: relative; color: var(--color-red); }
+.act-top .lockup {
+    --pad: clamp(1.5rem, 5svh, 4rem);
+    /* The second limit keeps the top of the portrait below the navigation. */
+    --w: min(100vw - 2 * var(--gutter), (100svh - 4rem - 2 * var(--pad)) * 2);
+    --portrait: calc(var(--w) * 0.5 + 2 * var(--pad));
+    width: var(--w);
+}
+.halo { fill: none; stroke: var(--color-pink); stroke-width: 64; stroke-linejoin: round; }
+/* Cropped at the right and bottom in the source photo, so it always sits on the screen edge. */
+.portrait {
+    position: absolute;
+    right: calc((var(--w) - 100vw) / 2);
+    bottom: calc(-1 * var(--pad));
+    height: var(--portrait);
+    aspect-ratio: 1691 / 1728;
+    overflow: clip;
+}
+.portrait-drop, .portrait img { width: 100%; height: 100%; max-width: none; }
 .gl [data-slot] { visibility: hidden; }
 /* Holds the name back until the entrance starts; gives up after 3s if the script never runs. */
 .waiting .act-top .lockup { animation: give-up 1ms 3s both; }
@@ -143,6 +161,7 @@ h2 {
 .wall-col { flex: none; display: flex; flex-direction: column; gap: var(--gap); }
 .poster { display: block; height: var(--ph); width: calc(var(--ph) * 0.75); overflow: hidden; }
 .edit-cursor { opacity: 0; }
+.tall-only { display: none; }
 
 /* Video */
 .strip, .blades { position: absolute; inset: 0; }
@@ -176,6 +195,47 @@ h2 {
 .vfx-copy-a { max-width: 17em; text-wrap: balance; }
 .vfx-copy-b { visibility: hidden; color: #f3f7f6; }
 
+.shot { --shot: min(100svh, 64vw); position: absolute; right: 0; bottom: 0; height: var(--shot); aspect-ratio: 1194 / 1440; visibility: hidden; }
+.shot img { position: absolute; max-width: none; }
+.shot-photo { inset: 0; width: 100%; height: 100%; }
+.shot-key, .shot-sea { left: 5.66%; top: 20.03%; width: 94.34%; height: 79.97%; }
+.shot-sea { opacity: 0; }
+.wipe-shot { top: auto; bottom: 0; height: min(100svh, 64vw); }
+.wipe-shot span { top: 12%; }
+
+html:not(.gl) .markers { display: none; }
+
+/* Projects */
+.act-projects { background: #1b0710; color: #fff; }
+.act-projects .pin { display: grid; align-content: center; gap: 2rem; height: auto; min-height: 100svh; padding: 6rem var(--gutter) 3rem; position: relative; pointer-events: auto; }
+.reel-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 2rem; }
+.reel-media { width: 100%; aspect-ratio: 16 / 9; object-fit: contain; margin-bottom: 0.8rem; }
+.reel h3 { font-size: clamp(2rem, 3.9vw, 4.6rem); font-stretch: 78%; font-weight: 800; line-height: 0.95; letter-spacing: -0.025em; }
+.reel-item p { margin-top: 0.35em; }
+.reel-item a { display: inline-block; margin-top: 0.8em; font-weight: 700; text-decoration: underline 2px; text-underline-offset: 0.2em; }
+.reel-item a:hover { text-decoration-thickness: 4px; }
+.reel-screen, .reel-nav { display: none; }
+
+.gl .act-projects { height: calc((200 + var(--count) * 90) * 1svh); scroll-margin-top: -150svh; }
+.gl .act-projects .pin { position: sticky; display: block; height: 100svh; min-height: 0; padding: 0; pointer-events: none; }
+.gl #projects-title, .gl .reel-media { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.gl .reel-screen { display: block; position: absolute; cursor: grab; touch-action: pan-y; }
+.gl .reel-screen:active { cursor: grabbing; }
+.gl .reel-screen, .gl .reel-nav { visibility: hidden; }
+.gl .reel.is-on .reel-screen, .gl .reel.is-on .reel-nav { visibility: visible; pointer-events: auto; }
+.gl .reel-item { position: absolute; left: var(--gutter); bottom: clamp(1.5rem, 5svh, 4rem); width: min(26vw, 30rem); }
+.gl .reel-item > :not(.reel-media) { opacity: 0; transition: opacity 0.2s; }
+.gl .reel-item.is-on > :not(.reel-media) { opacity: 1; pointer-events: auto; transition: opacity 0.3s 0.1s; }
+.gl .reel h3 { overflow: clip; overflow-clip-margin: 0.1em; padding-block: 0.08em; }
+.gl .reel h3 span { display: block; translate: 0 115%; transition: translate 0.25s cubic-bezier(0.6, 0, 1, 1); }
+.gl .reel-item.is-on h3 span { translate: 0; transition: translate 0.55s cubic-bezier(0.15, 1, 0.3, 1) 0.05s; }
+.gl .reel-nav { position: absolute; right: var(--gutter); bottom: clamp(1.5rem, 5svh, 4rem); display: flex; align-items: center; gap: 0.9rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.reel-nav button { display: grid; place-items: center; width: 3.25rem; height: 3.25rem; background: var(--color-ink); color: var(--color-pink); cursor: pointer; transition: background-color 0.15s, color 0.15s; }
+.reel-nav button:hover { background: var(--color-pink); color: var(--color-ink); }
+.reel-nav button:disabled { opacity: 0.35; pointer-events: none; }
+.reel-nav svg { width: 1.6rem; fill: none; stroke: currentColor; stroke-width: 3; }
+.reel-count b { font-weight: 800; }
+
 /* Contact */
 .act-contact {
     min-height: 100svh;
@@ -194,10 +254,16 @@ h2 {
 .contact-links a { text-decoration: underline 0.07em; text-underline-offset: 0.14em; transition: color 0.2s; }
 .contact-links a:hover { color: var(--color-yellow); }
 
+@media (min-aspect-ratio: 4/5) {
+    .act-top .lockup-note { font-size: clamp(1rem, var(--w) * 0.0305, 3.4rem); }
+}
+
 @media (max-aspect-ratio: 4/5) {
     .wordmark-wide { display: none; }
     .wordmark-tall { display: block; }
-    .lockup { width: min(100%, calc((100svh - 14rem) * 0.82)); margin-inline: 0; }
+    .act-top .lockup { --w: min(100vw - 2 * var(--gutter), (100svh - 20rem) * 0.8); --portrait: calc(var(--w) * 1.25); margin-inline: 0; }
+    /* The portrait stops at the last baseline here, with the roles underneath it. */
+    .portrait { right: calc(var(--w) - 100vw + var(--gutter)); bottom: auto; top: calc(var(--w) * 1.207 - var(--portrait)); }
     .act-contact .lockup { width: 100%; }
     .contact-links { align-items: flex-start; font-size: clamp(1.7rem, 8.4vw, 4rem); }
     .lockup-note, .act-contact .lockup-note { position: static; margin-top: 1.5rem; font-size: clamp(1.6rem, 7vw, 3rem); }
@@ -207,6 +273,14 @@ h2 {
     .wall { --ph: min(44svh, 66vw); }
     .frame { --fh: min(36svh, 62vw); }
     .blades i { height: 44svh; margin-top: -22svh; }
+    .poster.tall-only { display: block; }
+    .poster.wide-only { display: none; }
+    .shot { --shot: min(58svh, 120.6vw); }
+    .wipe.wipe-shot { bottom: 0; height: min(58svh, 120.6vw); }
+    .vfx-copy-b { top: 6rem; bottom: auto; }
+    .gl .reel-item { width: calc(100% - 2 * var(--gutter)); bottom: calc(clamp(1.5rem, 5svh, 4rem) + 4.25rem); }
+    .gl .reel-nav { left: var(--gutter); }
+    .reel h3 { font-size: clamp(2.2rem, 10vw, 5rem); }
     .vfx-title { font-size: 48vw; bottom: 9rem; }
     .wipe { bottom: 40%; }
     .markers i:nth-child(n + 5) { display: none; }
@@ -215,11 +289,13 @@ h2 {
 @media (max-width: 480px) {
     .bar-name { display: none; }
     .bar nav { margin: 0; width: 100%; }
-    .bar nav a { flex: auto; text-align: center; }
+    .bar nav a { flex: auto; text-align: center; padding-inline: 0.2rem; font-size: 1rem; }
 }
 
 /* Everything is laid out in its finished state, one screen per act, when motion is off. */
 @media (prefers-reduced-motion: reduce) {
-    .act-top, .act-design, .act-video, .act-vfx { height: 100svh; }
+    .act-top, .act-design, .act-video, .act-vfx, .gl .act-projects { height: 100svh; scroll-margin-top: 0; }
+    .act-vfx { background: #6d8790; }
+    .markers { display: none; }
     .design-copy { left: 0; right: auto; bottom: 0; padding: var(--gutter); background: var(--color-cobalt); }
 }

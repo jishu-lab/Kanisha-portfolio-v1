@@ -13,6 +13,7 @@
             <a href="#design">Design</a>
             <a href="#video">Video</a>
             <a href="#vfx">VFX</a>
+            <a href="#projects">Projects</a>
             <a href="#contact">Contact</a>
         </nav>
     </header>
@@ -22,6 +23,12 @@
             <div class="pin pin-back">
                 <div class="lockup">
                     <h1 class="sr-only">Kanisha Arora</h1>
+                    <div class="portrait">
+                        <div class="portrait-drop">
+                            <img src="{{ asset('images/kanisha.webp') }}" width="1691" height="1728" fetchpriority="high"
+                                 alt="Kanisha in square black glasses and a red jumper, resting her chin on her hand">
+                        </div>
+                    </div>
                     {{ include('home/_wordmark.html.twig', {hero: true}) }}
                     <p class="lockup-note roles">
                         <a href="#design">Graphic designer</a>
@@ -64,12 +71,23 @@
                 <h2 id="vfx-title" class="vfx-title">VFX</h2>
             </div>
             <div class="pin pin-front">
+                {# The rooftop photo and both cutouts are registered to each other. See README before swapping them. #}
+                <div class="shot">
+                    <img class="shot-photo" src="{{ asset('images/kanisha-rooftop.webp') }}" width="1194" height="1440" fetchpriority="low"
+                         alt="Kanisha sitting on a rooftop terrace at night">
+                    <img class="shot-key" src="{{ asset('images/kanisha.webp') }}" width="1691" height="1728" fetchpriority="low" alt="">
+                    <img class="shot-sea" src="{{ asset('images/kanisha-sea.webp') }}" width="1691" height="1728" fetchpriority="low" alt="">
+                </div>
+                <div class="wipe wipe-shot wipe-photo" aria-hidden="true"><span>Photo</span></div>
+                <div class="wipe wipe-shot wipe-key" aria-hidden="true"><span>Key</span></div>
                 <div class="wipe wipe-clay" aria-hidden="true"><span>Clay</span></div>
                 <div class="wipe wipe-final" aria-hidden="true"><span>Final</span></div>
                 <p class="vfx-copy vfx-copy-a">Modelling, compositing and cleanup, one pass at a time.</p>
                 <p class="vfx-copy vfx-copy-b">Green screen out, ocean in.</p>
             </div>
         </section>
+
+        {{ include('home/_projects.html.twig') }}
 
         <section id="contact" class="act act-contact" aria-labelledby="contact-title">
             <div class="contact-copy">
