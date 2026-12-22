@@ -6,7 +6,7 @@ export default defineConfig({
     plugins: [symfony(), tailwindcss()],
     build: {
         rollupOptions: {
-            input: { app: './assets/app.js' },
+            input: { app: './assets/app.js', project: './assets/project.js' },
         },
     },
 });

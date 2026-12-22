@@ -1,21 +1,25 @@
 import gsap from 'gsap';
 import { createStage, SLICES } from './stage.js';
+import { paintOpening } from './opening.js';
 import { createReel } from './reel.js';
 import { createRoom } from './room.js';
 import { GLYPH, morphPoint, parsePath } from './outline.js';
 
 const COLORS = { pink: '#ffa6d6', red: '#e3170a', cobalt: '#2b2bff' };
-const ACTS = ['top', 'design', 'video', 'vfx', 'projects', 'contact'];
+const ACTS = ['top', 'projects', 'design', 'video', 'vfx', 'contact'];
 const ADVANCE = { K: 787, a: 654, n: 716, i: 366, s: 593, h: 710, A: 698, r: 579, o: 656 };
 const BAR = {
     top: ['#5c0a12', '#ffa6d6'],
+    projects: ['#1b0710', '#ffa6d6'],
     design: ['#ffffff', '#1a1ad6'],
     video: ['#14106b', '#ffd21f'],
     vfx: ['#00210e', '#3ff08a'],
-    projects: ['#1b0710', '#ffa6d6'],
     contact: ['#fff3f9', '#b80d06'],
 };
 const TURN = Math.PI * 2;
+// When the first project slides in after the room has settled, and the distance between projects.
+const FIRST_SLIDE = 0.35;
+const PER_SLIDE = 0.9;
 const FRAME_KEEP = [-2, -1, null, null, 0, null, null, 1, 2];
 
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -26,7 +30,7 @@ const LETTER = {
     x: 0, y: 0, size: 1, rx: 0, ry: 0, rz: 0,
     depth: 1, flat: 0, arm: 0, leg: 0, twist: 0, blast: 0, show: 1, follow: 1, dock: 0,
 };
-const PLATE = { clay: 0, final: 0, key: 0, push: 0, waterline: 0, portrait: 0 };
+const PLATE = { clay: 0, final: 0, key: 0, push: 0, waterline: 0 };
 // The screening room: how far the camera has pulled back, which slide is up, and who has sat down.
 const ROOM = { on: 0, p: 0, slide: 0, glow: 0.7, beam: 0, seats: 0 };
 const EDIT = { points: 0, handles: 0, cursor: 0 };
@@ -42,6 +46,8 @@ export function start() {
     const edit = { ...EDIT };
     const room = { ...ROOM };
     const intro = { t: 0 };
+    // Flying into the screen on the way to a project page, and back out of it.
+    const dive = { t: 0, index: 0 };
     const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
     const frames = $$('.frame').map((el) => ({ el, x: 0, y: 0, r: 0, show: 0 }));
     const editor = createEditor(outline, k, edit);
@@ -59,6 +65,7 @@ export function start() {
     const reel = createReel(sections.projects, {
         stage,
         go: (index) => goToProject(index),
+        open: (index, href) => openProject(index, href),
         changed: () => { dirty = true; },
     });
     const cinema = stage && createRoom(Object.fromEntries(
@@ -70,7 +77,6 @@ export function start() {
         cinema.show({ ...reel.slides(0), glow: 1, beam: 1, seats: 1 });
         stage.renderRoom(cinema, 0, 64);
     }
-    stage?.castImage($('.shot-sea').src, () => { dirty = true; });
 
     let W = 0;
     let V = 0;
@@ -111,7 +117,6 @@ export function start() {
         const tall = W / V < 0.8;
         const at = {
             top: settle(visible('[data-slot]', sections.top), 'top'),
-            hero: tall ? { x: W * 0.5, y: V * 0.5, size: W * 0.72 } : { x: W * 0.5, y: V * 0.52, size: V * 0.78 },
             design: tall ? { x: W * 0.4, y: V * 0.36, size: Math.min(V * 0.36, W * 0.52) } : { x: W * 0.61, y: V * 0.54, size: Math.min(V * 0.58, W * 0.32) },
             video: tall ? { x: W * 0.52, y: V * 0.33, size: Math.min(V * 0.36, W * 0.66) } : { x: W * 0.69, y: V * 0.53, size: Math.min(V * 0.68, W * 0.4) },
             vfx: tall ? { x: W * 0.5, y: V * 0.36, size: Math.min(V * 0.42, W * 0.7) } : { x: W * 0.71, y: V * 0.5, size: Math.min(V * 0.7, W * 0.4) },
@@ -129,10 +134,9 @@ export function start() {
         // On narrower windows the menu reaches the middle, so the projector hangs below it.
         if (!tall && W < 1240) at.projector = { ...at.projector, y: 60 + V * 0.065, size: V * 0.13 };
         at.look = tall ? { y: V * 0.355, width: Math.min(W * 0.84, V * 0.6), eyeline: V * 0.17 } : { y: V * 0.44, width: Math.min(W * 0.5, V * 0.78), eyeline: V * 0.34 };
-        poses = { sea: at.sea, near, projector: at.projector, look: at.look, waterline: plate.waterline };
-        const her = $('.shot-sea').getBoundingClientRect();
-        stage?.castAt({ x: her.left, y: her.top - $('.pin', sections.vfx).getBoundingClientRect().top, width: her.width, height: her.height });
-        reel.layout({ look: at.look, H });
+        poses = { top: at.top, sea: at.sea, projector: at.projector, look: at.look, waterline: plate.waterline };
+        reel.layout({ look: at.look });
+        paintArt();
 
         const poster = $('.poster-edit').getBoundingClientRect();
         const cover = Math.max(W / poster.width, V / poster.height) * 1.04;
@@ -151,37 +155,39 @@ export function start() {
         const move = (from, until, place, ease = 'power1.inOut') => to(k, from, until, { x: place.x, y: place.y, size: place.size, ease });
         Object.assign(k, at.top);
 
-        // Opening: the K leaves its place in the name and knocks the other letters aside.
+        // Opening: it was playing in a cinema all along. The camera pulls back from it, and the K
+        // comes down a second time as the projector.
         const o = marks.top;
-        const letters = $$('.letter', visible('.wordmark', sections.top)).filter((el) => !$('[data-slot]', el));
-        move(o, o + V, at.hero, 'power2.inOut');
-        to(k, o, o + V, { ry: TURN * 0.5, rx: 0.28, rz: -0.12, ease: 'power1.inOut' });
-        // The hero lockup holds each letter twice, halo then face, and the pair moves as one.
-        const count = letters.length / 2;
-        letters.forEach((el, index) => {
-            const i = index % count;
-            const side = tall ? (i % 2 ? 1 : -1) : i < 6 ? 1 : -1;
-            const begin = o + V * (0.2 + (tall ? i * 0.02 : (i % 6) * 0.05));
-            to(el, begin, begin + V * 0.62, {
-                x: side * (1500 + (i % 3) * 700) + (tall ? 0 : 1600),
-                y: i < 6 ? -500 - (i % 3) * 500 : 900 + (i % 3) * 300,
-                rotation: side * (50 + i * 12),
-                transformOrigin: '50% 50%',
-                ease: 'power2.in',
-            });
-        });
-        to('.portrait-drop', o + V * 0.18, o + V * 0.8, { yPercent: 105, ease: 'power2.in' });
-        to('.roles', o + V * 0.08, o + V * 0.32, { autoAlpha: 0, y: 60, ease: 'power1.in' });
+        const p = marks.projects;
+        tl.set(room, { on: 1 }, o + 1);
+        if (stage) tl.set('.act-top .lockup', { autoAlpha: 0 }, o + 1);
+        to(room, o + 1, p + V * 0.15, { p: 1, ease: 'power2.inOut' });
+        tl.set(k, { x: at.projector.x, y: -at.projector.size, size: at.projector.size, ry: -TURN * 0.5 }, o + 1);
+        to(k, p - V * 0.45, p + V * 0.1, { y: at.projector.y, ease: 'back.out(1.3)' });
+        to(k, p - V * 0.45, p + V * 0.15, { ry: 0, ease: 'power2.out' });
+        to(room, p + V * 0.1, p + V * 0.22, { beam: 1, glow: 1, ease: 'power2.in' });
+        to(room, p + V * 0.1, p + V * 0.7, { seats: 1 });
 
-        // Design: the K goes flat, shows its points, gets redrawn, becomes a poster.
+        // Projects: one turn of the K per change of slide.
+        for (let i = 0; i < reel.count; i++) {
+            const begin = p + V * (FIRST_SLIDE + i * PER_SLIDE);
+            to(room, begin, begin + V * 0.38, { slide: i + 1, ease: 'power2.inOut' });
+            to(k, begin, begin + V * 0.42, { ry: TURN * (i + 1), ease: 'power2.inOut' });
+        }
+
+        // Design: the K comes off its cable, goes flat, shows its points, gets redrawn, becomes a poster.
         const d = marks.design;
+        const leave = d - V;
         tl.set('.wall', { scale: cover }, 0);
         tl.set('.wall-col:not([data-col="0"]) .poster, .wall-col[data-col="0"] .poster:not(.poster-edit)', { autoAlpha: 0 }, 0);
         tl.set('.edit-k', { autoAlpha: 0 }, 0);
-        move(o + V, d, at.design);
-        to(k, o + V, d - V * 0.06, { ry: TURN, rx: 0, rz: 0, ease: 'power2.out' });
+        to(room, leave, leave + V * 0.12, { beam: 0, glow: 0.7 });
+        if (stage) to('.reel', leave, leave + V * 0.25, { autoAlpha: 0 });
+        move(leave, d, at.design);
+        to(k, leave, d - V * 0.06, { ry: TURN * (reel.count + 1), ease: 'power2.inOut' });
         to(k, d - V * 0.4, d, { depth: 0.01, flat: 1, ease: 'power1.in' });
         to(k, d - V * 0.4, d, { follow: 0 });
+        tl.set(room, { on: 0 }, d);
         tl.set(k, { show: 0 }, d + V * 0.04);
         tl.set('.edit-k', { autoAlpha: 1 }, d + V * 0.04);
 
@@ -290,45 +296,29 @@ export function start() {
         const s = f + V * 3.5;
         to('.shot-sea', s + V * 0.2, s + V * 0.95, { opacity: 1 });
         to(plate, s, s + V * 0.95, { key: 1, ease: 'power1.in' });
-        to(plate, s, marks.projects, { push: 1 });
+        to(plate, s, marks.contact, { push: 1 });
         move(s, s + V * 0.95, at.sea, 'power2.inOut');
         to(k, s, s + V * 0.95, { ry: TURN * 2 - 0.42, rx: 0, ease: 'power1.inOut' });
-        // From here the whole shot is drawn on the canvas, ready to be put on a screen.
-        const r = marks.projects - V;
-        if (stage) tl.set('.shot', { autoAlpha: 0 }, s + V);
-        tl.set(plate, { portrait: 1 }, s + V);
-        move(s + V * 0.95, r, at.near, 'sine.inOut');
-        to(k, s + V * 0.95, r, { ry: TURN * 2 - 0.2, ease: 'sine.inOut' });
+        const c = marks.contact - V;
+        move(s + V * 0.95, c, at.near, 'sine.inOut');
+        to(k, s + V * 0.95, c, { ry: TURN * 2 - 0.2, ease: 'sine.inOut' });
         to('.vfx-copy-b', s + V * 0.9, s + V * 1.1, { autoAlpha: 1 });
 
-        // Projects: the shot was playing in a cinema all along. The K comes down as its projector.
-        const p = marks.projects;
-        to('.vfx-copy-b', r - V * 0.3, r - V * 0.05, { autoAlpha: 0 });
-        tl.set(room, { on: 1 }, r);
-        to(room, r + 1, p + V * 0.35, { p: 1, ease: 'power2.inOut' });
-        tl.set(k, { x: at.projector.x, y: -at.projector.size, size: at.projector.size, rx: 0, ry: TURN * 1.5, follow: 1 }, r + 1);
-        to(k, p - V * 0.35, p + V * 0.3, { y: at.projector.y, ease: 'back.out(1.3)' });
-        to(k, p - V * 0.35, p + V * 0.35, { ry: TURN * 2, ease: 'power2.out' });
-        to(room, p + V * 0.3, p + V * 0.45, { beam: 1, glow: 1, ease: 'power2.in' });
-        to(room, p + V * 0.3, p + V * 0.95, { seats: 1 });
-        for (let i = 0; i <= reel.count; i++) {
-            const begin = p + V * (i ? 0.1 + i * 0.9 : 0.5);
-            to(room, begin, begin + V * 0.38, { slide: i + 1, ease: 'power2.inOut' });
-            to(k, begin, begin + V * 0.42, { ry: TURN * (3 + i), ease: 'power2.inOut' });
-        }
-        const turns = TURN * (3 + reel.count);
-
         // Contact: the K breaks apart, travels, and reassembles in its place in the name.
-        const c = marks.contact - V;
         const land = marks.end;
         to(k, c, lerp(c, land, 0.48), { blast: 1, ease: 'power1.in' });
         to(k, lerp(c, land, 0.5), land - 2, { blast: 0, ease: 'power2.out' });
-        to(k, lerp(c, land, 0.3), lerp(c, land, 0.8), { x: at.contact.x, y: at.contact.y, size: at.contact.size, ry: turns, ease: 'power2.inOut' });
+        to(k, lerp(c, land, 0.3), lerp(c, land, 0.8), { x: at.contact.x, y: at.contact.y, size: at.contact.size, ry: TURN * 2, ease: 'power2.inOut' });
         to(k, lerp(c, land, 0.3), lerp(c, land, 0.62), { dock: 1, ease: 'power1.inOut' });
-        tl.set(k, { follow: 0 }, c);
-        to(room, c, c + V * 0.12, { beam: 0, glow: 0.7 });
-        if (stage) to('.reel', c, c + V * 0.25, { autoAlpha: 0 });
+        to('.vfx-copy-b', c, lerp(c, land, 0.3), { autoAlpha: 0 });
         to(k, lerp(c, land, 0.8), land - 2, { follow: 1 });
+    }
+
+    function paintArt() {
+        if (!stage) return;
+        const portrait = $('.portrait img');
+        stage.setArt(paintOpening({ section: sections.top, wordmark: visible('.wordmark', sections.top), portrait, width: W, height: H, ratio: stage.ratio() }));
+        if (!portrait.complete) portrait.addEventListener('load', () => { paintArt(); dirty = true; }, { once: true });
     }
 
     // With motion reduced each act shows one finished pose, attached to its own section.
@@ -400,8 +390,8 @@ export function start() {
             stage.letter,
             lerp(k.x, W * 0.5, back),
             // Docked means attached to the contact section while it scrolls into view.
-            lerp(k.y, V * 0.5, back) + k.dock * (marks.end - y),
-            k.size * (1 + back * 2.6),
+            lerp(k.y, V * 0.5, back) + k.dock * (marks.end - y) - dive.t * V * 0.6,
+            k.size * (1 + back * 2.6 + dive.t),
             k.rx + pointer.y * 0.28 * lean + back * 0.9,
             k.ry + pointer.x * 0.5 * lean - back * TURN * 0.9,
             k.rz + back * 0.5,
@@ -416,30 +406,28 @@ export function start() {
             if (mesh.visible) stage.place(mesh, W / 2 + frame.x, V / 2 + frame.y + pinTop, frame.el.offsetHeight * 0.56, 0, (i - 4) * 0.42, -frame.r, 1);
         });
 
-        const filming = screening && room.slide < 1;
-        const sea = (act === 'vfx' || filming) && plate.key > 0.001;
+        const sea = act === 'vfx' && plate.key > 0.001;
         ocean.uKey.value = plate.key;
         ocean.uPush.value = plate.push;
         ocean.uTime.value = reduced.matches ? 4 : time;
-        ocean.uBoundary.value = split && !filming ? line / H : 1;
+        ocean.uBoundary.value = split ? line / H : 1;
         ocean.uHorizon.value = 1 - plate.waterline / H;
-        if (!screening) ocean.uOrigin.value.set(k.x / W, 1 - k.y / H);
+        ocean.uOrigin.value.set(k.x / W, 1 - k.y / H);
         // While shards are flying nothing should be clipped at the waterline.
         const dry = plate.key < 0.98 || k.blast > 0.002;
         if (!screening) {
-            stage.render({ sea, waterline: dry ? 1e5 : plate.waterline, portrait: plate.portrait > 0.5 });
+            stage.render({ sea, waterline: dry ? 1e5 : plate.waterline });
             return sea;
         }
 
-        if (filming) {
-            const { x, y: atY, size } = poses.near;
+        const slide = dive.t ? dive.index + 1 : room.slide;
+        if (slide < 1) {
             const { position, rotation, scale } = stage.letter;
             const kept = [position.clone(), rotation.clone(), scale.clone()];
             uniforms.uAbove.value.set(COLORS.red);
             uniforms.uBoundary.value = 1e5;
-            stage.place(stage.letter, x, atY, size, 0, -0.2, 0);
-            stage.render({ sea: true, waterline: plate.waterline, portrait: true });
-            reel.shot(stage.shoot(), W / H);
+            stage.place(stage.letter, poses.top.x, poses.top.y, poses.top.size, pointer.y * 0.28, pointer.x * 0.5, 0);
+            reel.film(stage.shootOpening(), W / H);
             uniforms.uAbove.value.set(above);
             uniforms.uBoundary.value = split ? line : 1e5;
             position.copy(kept[0]);
@@ -447,21 +435,53 @@ export function start() {
             scale.copy(kept[2]);
         }
         const offset = reduced.matches ? $('.pin', sections.projects).getBoundingClientRect().top : 0;
-        const slides = reel.slides(room.slide);
-        cinema.pose({ p: room.p, aspect: slides.aspect, look: poses.look, width: W, height: H, depth: stage.camera.position.z, top: offset, lamp: { y: Math.min(k.y, poses.projector.y + offset), size: poses.projector.size } });
-        cinema.show({ ...slides, glow: room.glow, beam: room.beam, seats: room.seats });
+        const { look, projector } = poses;
+        const slides = reel.slides(slide, lerp(1, W / look.width, dive.t));
+        // Close enough for the picture to cover the window, which is how the project page starts.
+        const close = Math.log(Math.max(W, H * slides.aspect) / W) / Math.log(look.width / W);
+        cinema.pose({
+            p: lerp(room.p, close, dive.t), aspect: slides.aspect, look, width: W, height: H, depth: stage.camera.position.z, top: offset,
+            lamp: { y: Math.min(k.y, projector.y + offset) - dive.t * V * 0.6, size: projector.size },
+        });
+        cinema.show({ ...slides, glow: room.glow, beam: room.beam * (1 - dive.t) ** 2, seats: room.seats * (1 - dive.t) });
         stage.renderRoom(cinema, offset, reduced.matches ? Math.min(offset + V, line) : line);
-        return filming || reel.playing();
+        return reel.playing();
     }
 
     function goToProject(index) {
         if (reduced.matches) {
-            stillSlide = index + 2;
+            stillSlide = index + 1;
             dirty = true;
             return;
         }
         // Without WebGL the projects are a normal grid and there is nothing to scroll through.
-        if (stage) window.scrollTo({ top: marks.projects + V * (1.55 + index * 0.9) });
+        if (stage) window.scrollTo({ top: projectTop(index) });
+    }
+
+    const projectTop = (index) => marks.projects + V * (FIRST_SLIDE + 0.63 + index * PER_SLIDE);
+
+    // Returns false when the link should just be followed.
+    function openProject(index, href) {
+        if (!stage || reduced.matches) return false;
+        if (dive.t) return true;
+        dive.index = index;
+        document.documentElement.classList.add('diving');
+        // So that coming back, by the link or the browser, lands on this project.
+        history.replaceState(null, '', `#${reel.id(index)}`);
+        gsap.to(dive, { t: 1, duration: 0.95, ease: 'power3.in', onUpdate: () => { dirty = true; }, onComplete: () => location.assign(href) });
+        return true;
+    }
+
+    function surface(index) {
+        dive.index = index;
+        dive.t = 1;
+        dirty = true;
+        document.documentElement.classList.add('diving');
+        reel.ready(index).then(() => gsap.to(dive, {
+            t: 0, duration: 1.1, ease: 'power3.out', delay: 0.1,
+            onUpdate: () => { dirty = true; },
+            onComplete: () => document.documentElement.classList.remove('diving'),
+        }));
     }
 
     function place(frame) {
@@ -504,6 +524,7 @@ export function start() {
         pointer.y += (pointer.ty - pointer.y) * ease * 0.6;
         const settling = Math.abs(pointer.tx - pointer.x) + Math.abs(pointer.ty - pointer.y) > 0.002;
         const moved = scroll !== before || y !== lastY;
+        if (y > 1) finishIntro();
         if (!moved && !dirty && !sea && !intro.t && !(settling && k.follow)) return;
 
         if (moved || dirty) {
@@ -519,7 +540,7 @@ export function start() {
     }
 
     let stillAt = {};
-    let stillSlide = 2;
+    let stillSlide = 1;
     function poseStill() {
         const act = currentAct(V / 2);
         const at = stillAt[act];
@@ -550,6 +571,12 @@ export function start() {
 
     const rebuild = () => (reduced.matches ? measureStill() : build());
 
+    let introduction = null;
+    function finishIntro() {
+        introduction?.progress(1);
+        introduction = null;
+    }
+
     function playIntro() {
         if (reduced.matches || !stage || window.scrollY > V * 0.2) return;
         const letters = $$('.letter > *', visible('.wordmark', sections.top)).filter((el) => !el.matches('[data-slot]'));
@@ -559,7 +586,7 @@ export function start() {
         const portrait = $('.portrait img');
         gsap.set(portrait, { yPercent: 105 });
         const rise = () => gsap.to(portrait, { yPercent: 0, duration: 1.1, ease: 'power4.out' });
-        gsap.timeline()
+        introduction = gsap.timeline()
             .call(() => portrait.decode().then(rise, rise), null, 1.55)
             .to(intro, { t: 0, duration: 1.25, ease: 'power3.inOut' }, 0)
             .to(letters, { x: 0, scale: 1, opacity: 1, duration: 0.75, ease: 'back.out(1.5)', stagger: (i) => (i % (letters.length / 2)) * 0.045 }, 0.95)
@@ -609,12 +636,35 @@ export function start() {
     reduced.addEventListener('change', () => location.reload());
     stage?.renderer.domElement.addEventListener('webglcontextrestored', () => { dirty = true; });
 
+    // Coming back from a project page: start inside its picture and pull out to the room.
+    const arriving = reel.find(location.hash.slice(1));
+    const land = () => {
+        if (arriving < 0) return;
+        if (reduced.matches) {
+            stillSlide = arriving + 1;
+            window.scrollTo({ top: marks.projects, behavior: 'instant' });
+        } else if (stage) {
+            window.scrollTo({ top: projectTop(arriving), behavior: 'instant' });
+        } else {
+            $$('.reel-item')[arriving].scrollIntoView({ block: 'center', behavior: 'instant' });
+        }
+        scroll = window.scrollY;
+        dirty = true;
+    };
+
     rebuild();
-    playIntro();
+    land();
+    if (arriving < 0) playIntro();
+    else if (stage && !reduced.matches) surface(arriving);
     document.documentElement.classList.remove('waiting');
     gsap.ticker.add(tick);
     // Text metrics move the contact section slightly once the webfont arrives.
-    document.fonts.ready.then(rebuild);
+    document.fonts.ready.then(() => {
+        rebuild();
+        if (dive.t) land();
+    });
+    // Returning with the back button can restore this page exactly as it was left, mid-flight.
+    addEventListener('pageshow', (event) => { if (event.persisted && dive.t) surface(dive.index); });
 }
 
 function createEditor(outline, k, edit) {

@@ -1,0 +1,11 @@
+{# `base` is empty on the home page and the home page's address everywhere else. #}
+<header class="bar"{% if act|default %} data-act="{{ act }}"{% endif %}>
+    <a class="bar-name" href="{{ base }}#top">Kanisha Arora</a>
+    <nav aria-label="Main">
+        <a href="{{ base }}#projects">Projects</a>
+        <a href="{{ base }}#design">Design</a>
+        <a href="{{ base }}#video">Video</a>
+        <a href="{{ base }}#vfx">VFX</a>
+        <a href="{{ base }}#contact">Contact</a>
+    </nav>
+</header>

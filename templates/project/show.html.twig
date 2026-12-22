@@ -1,0 +1,90 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ project.title }}, {{ project.role }} by Kanisha Arora{% endblock %}
+{% block description %}{{ project.brief }}{% endblock %}
+{% block stylesheets %}
+            <link rel="preload" as="image" href="{{ asset(project.image) }}">
+            {{ vite_entry_link_tags('project') }}
+{% endblock %}
+{% block javascripts %}{{ vite_entry_script_tags('project') }}{% endblock %}
+{% block body_attributes %} class="case" data-room="{{ project.room }}" data-craft="{{ project.craft }}"{% endblock %}
+
+{% block body %}
+    {% set home = path('app_home') %}
+    {% set back = home ~ '#work-' ~ project.slug %}
+    {% set facts = {Role: project.role, Client: project.client, Year: project.year, Tools: project.tools} %}
+
+    {# Covers the window with the picture the camera just flew into, then settles into its frame. #}
+    <div class="flight" aria-hidden="true"><img src="{{ asset(project.image) }}" alt="" decoding="sync"></div>
+
+    {{ include('_bar.html.twig', {base: home}) }}
+
+    <main>
+        <header class="case-head">
+            <a class="case-back" href="{{ back }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4L7 12L15 20"/></svg>All projects</a>
+            <h1>{{ project.title }}</h1>
+            <dl class="case-facts">
+                {% for label, value in facts|filter(value => value) %}
+                    <div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>
+                {% endfor %}
+            </dl>
+        </header>
+
+        <div class="case-lead">
+            {% if project.video %}
+                <video src="{{ asset(project.video) }}" poster="{{ asset(project.image) }}" controls playsinline preload="metadata"></video>
+            {% else %}
+                <img src="{{ asset(project.image) }}" alt="{{ project.title }}">
+            {% endif %}
+        </div>
+
+        <section class="case-story">
+            <h2>The brief</h2>
+            <p>{{ project.brief }}</p>
+            <h2>What I did</h2>
+            <p>{{ project.work }}</p>
+            {% if project.url %}
+                <p class="case-visit"><a href="{{ project.url }}" rel="noopener">See it live</a></p>
+            {% endif %}
+        </section>
+
+        <section class="case-gallery" aria-label="Pictures from the project">
+            {% for item in project.gallery %}
+                {% set caption = item.caption ?? null %}
+                <figure class="piece piece-{{ item.layout }}">
+                    {% if item.before is defined %}
+                        <div class="piece-media compare" style="--split: 50%">
+                            <img src="{{ asset(item.image) }}" alt="After">
+                            <img class="compare-before" src="{{ asset(item.before) }}" alt="Before">
+                            <i aria-hidden="true"></i>
+                            <input type="range" min="0" max="100" value="50" step="0.1" aria-label="Compare before and after">
+                        </div>
+                    {% elseif item.video is defined %}
+                        <div class="piece-media"><video src="{{ asset(item.video) }}" poster="{{ asset(item.image) }}" controls playsinline preload="none"></video></div>
+                    {% else %}
+                        <div class="piece-media"><img src="{{ asset(item.image) }}" alt="{{ caption ?? project.title }}"></div>
+                    {% endif %}
+                    {% if caption %}<figcaption>{{ caption }}</figcaption>{% endif %}
+                </figure>
+            {% endfor %}
+        </section>
+
+        {% if project.result %}
+            <section class="case-result">
+                <h2>The result</h2>
+                <p>{{ project.result }}</p>
+            </section>
+        {% endif %}
+
+        <nav class="case-next" data-room="{{ next.room }}" aria-label="More work">
+            <a class="case-next-link" href="{{ path('app_project', {slug: next.slug}) }}">
+                <span class="case-next-title"><span>Next</span>{{ next.title }}</span>
+                <span class="case-next-screen"><img src="{{ asset(next.image) }}" alt=""></span>
+            </a>
+            <p class="case-end">
+                <a class="case-back" href="{{ back }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4L7 12L15 20"/></svg>All projects</a>
+                <a href="mailto:{{ contact.email }}">{{ contact.email }}</a>
+            </p>
+        </nav>
+    </main>
+{% endblock %}

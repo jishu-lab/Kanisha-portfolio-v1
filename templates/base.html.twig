@@ -11,7 +11,7 @@
         <script>matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.add('waiting')</script>
         {% block javascripts %}{{ vite_entry_script_tags('app') }}{% endblock %}
     </head>
-    <body>
+    <body{% block body_attributes %}{% endblock %}>
         {% block body %}{% endblock %}
     </body>
 </html>

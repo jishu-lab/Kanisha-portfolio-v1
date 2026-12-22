@@ -241,37 +241,31 @@ export function createStage(canvas, d) {
     quad.frustumCulled = false;
     plate.add(quad);
 
-    // The portrait from the VFX shot, so the finished composite can be filmed as one picture.
-    const cast = new THREE.Scene();
-    const castUniforms = { uMap: { value: null } };
-    const portrait = new THREE.Mesh(
-        new THREE.PlaneGeometry(1, 1),
+    // The opening screen as one picture, so the cinema can show it: the lettering and portrait
+    // are painted on a 2D canvas, and the live K is drawn over them.
+    const art = new THREE.Scene();
+    const artUniforms = { uMap: { value: null } };
+    const artwork = new THREE.Mesh(
+        new THREE.PlaneGeometry(2, 2),
         new THREE.ShaderMaterial({
-            uniforms: castUniforms,
-            transparent: true,
+            uniforms: artUniforms,
             depthTest: false,
-            vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+            depthWrite: false,
+            vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
             fragmentShader: 'varying vec2 vUv; uniform sampler2D uMap; void main() { gl_FragColor = texture2D(uMap, vUv); }',
         }),
     );
-    portrait.visible = false;
-    cast.add(portrait);
+    artwork.frustumCulled = false;
+    art.add(artwork);
     let film = new THREE.FramebufferTexture(1, 1);
 
-    function castImage(src, done) {
-        new THREE.TextureLoader().load(src, (texture) => {
-            texture.anisotropy = 4;
-            castUniforms.uMap.value = texture;
-            portrait.visible = true;
-            renderer.initTexture(texture);
-            renderer.compile(cast, camera);
-            done();
-        });
-    }
-
-    function castAt({ x, y, width: w, height: h }) {
-        portrait.scale.set(w, h, 1);
-        portrait.position.set(x + w / 2 - width / 2, height / 2 - y - h / 2, 0);
+    function setArt(canvas) {
+        artUniforms.uMap.value?.dispose();
+        const texture = new THREE.CanvasTexture(canvas);
+        texture.generateMipmaps = false;
+        texture.minFilter = THREE.LinearFilter;
+        renderer.initTexture(texture);
+        artUniforms.uMap.value = texture;
     }
 
     let width = 1;
@@ -305,7 +299,7 @@ export function createStage(canvas, d) {
         mesh.rotation.set(rx, ry + correct * Math.atan2(x - width / 2, camera.position.z), rz);
     }
 
-    function render({ sea, waterline, portrait: withPortrait = false }) {
+    function render({ sea, waterline }) {
         renderer.setRenderTarget(null);
         renderer.clear();
         if (sea) {
@@ -321,11 +315,16 @@ export function createStage(canvas, d) {
         }
         uniforms.uPx.value = ratio;
         renderer.render(scene, camera);
-        if (withPortrait) renderer.render(cast, camera);
     }
 
-    // Copies whatever was just drawn, to be shown on the cinema screen.
-    function shoot() {
+    // Films the opening with the K where it currently is, for the cinema screen.
+    function shootOpening() {
+        uniforms.uWater.value = 1e5;
+        uniforms.uPx.value = ratio;
+        renderer.setRenderTarget(null);
+        renderer.clear();
+        renderer.render(art, camera);
+        renderer.render(scene, camera);
         renderer.copyFramebufferToTexture(film);
         return film;
     }
@@ -351,10 +350,11 @@ export function createStage(canvas, d) {
     // One full pass up front, so every shader variant compiles now and not mid-scroll.
     resize(64, 64);
     render({ sea: true, waterline: 1e5 });
+    shootOpening();
 
     return {
         renderer, uniforms, ocean, letter, takes, geometry, camera,
-        resize, place, render, castImage, castAt, shoot, renderRoom,
+        resize, place, render, setArt, shootOpening, renderRoom,
         ratio: () => ratio,
     };
 }

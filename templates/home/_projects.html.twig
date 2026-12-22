@@ -1,6 +1,8 @@
 {#
     The screening room. With WebGL the media below is projected inside the 3D room and only
     the captions are drawn by the browser. Without it this is a plain grid of projects.
+    data-work is matched against the address by scene.js. It is not an id, because the browser
+    would then make its own jump to the wrong place.
 #}
 <section id="projects" class="act act-projects" style="--count: {{ projects|length }}" aria-labelledby="projects-title">
     <div class="pin pin-front reel">
@@ -8,7 +10,7 @@
         <div class="reel-screen"></div>
         <ol class="reel-list">
             {% for project in projects %}
-                <li class="reel-item" data-room="{{ project.room }}">
+                <li class="reel-item" data-work="work-{{ project.slug }}" data-room="{{ project.room }}">
                     {% if project.video %}
                         <video class="reel-media" src="{{ asset(project.video) }}" poster="{{ asset(project.image) }}" controls muted loop playsinline preload="none" tabindex="-1"></video>
                     {% else %}
@@ -16,9 +18,7 @@
                     {% endif %}
                     <h3><span>{{ project.title }}</span></h3>
                     <p>{{ project.role }}</p>
-                    {% if project.url %}
-                        <a href="{{ project.url }}">View project<span class="sr-only">: {{ project.title }}</span></a>
-                    {% endif %}
+                    <a href="{{ path('app_project', {slug: project.slug}) }}">View project<span class="sr-only">: {{ project.title }}</span></a>
                 </li>
             {% endfor %}
         </ol>

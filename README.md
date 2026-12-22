@@ -29,9 +29,11 @@ One 3D K runs through the whole page and scroll drives it. Nothing loops on its 
 - `assets/home/scene.js` is the choreography. Every move is placed on one timeline measured in scroll pixels.
 - `assets/home/stage.js` is the WebGL letter and `ocean.js` the scene behind it.
 - `public/images` holds the web versions of the photos in `assets/images`. `kanisha.webp` and `kanisha-sea.webp` are the cutout, the second graded for the ocean. In the VFX scene they sit exactly over `kanisha-rooftop.webp`, using the percentages on `.shot-key` in `assets/app.css`. A new photo and cutout need new percentages.
-- The contact address and social links are set in `src/Controller/HomeController.php`.
+- The contact address and social links are set in `src/Portfolio/Contact.php`.
 - `_projects.html.twig` is the projects section and `assets/home/room.js` the cinema it plays in. `reel.js` handles the slides, buttons, dragging and video.
-- Projects are listed in `src/Controller/HomeController.php`, with every field explained there. The section grows with the list. Keep images around 2000px wide and videos short and compressed, since they load with the page.
+- Projects live in `src/Portfolio/Projects.php`, with every field explained there. The section grows with the list, and each project gets a page at `/projects/{slug}`. Keep images around 2000px wide and videos short and compressed, since they load with the page.
+- `templates/project/show.html.twig` and `assets/project/page.js` are the project page. Its picture opens from the cinema screen, and the gallery moves according to the project's `craft`.
+- `assets/home/opening.js` paints the opening screen as a picture, so the cinema can show it when the camera pulls back.
 - To change the poster wall, replace any `<svg class="poster">` except `poster-edit` with an `<img class="poster">` cropped to 3:4.
 
 Visitors who ask for reduced motion get one still screen per section, and browsers without WebGL get the flat lettering.

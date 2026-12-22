@@ -12,7 +12,7 @@ const GAP = 0.06;
 // Values are display colours, written straight to the canvas.
 const raw = (hex) => new THREE.Color().setHex(parseInt(hex.slice(1), 16), THREE.LinearSRGBColorSpace);
 export const THEMES = {
-    sea: { paint: '#9dbcc4', shade: '#142c34', letter: '#e3170a' },
+    opening: { paint: '#d3170d', shade: '#3a0408', letter: '#ffa6d6' },
     pink: { paint: '#ffa6d6', shade: '#7d0f4b', letter: '#e3170a' },
     yellow: { paint: '#ffd21f', shade: '#a8320a', letter: '#2b2bff' },
     cobalt: { paint: '#4a4aff', shade: '#0a0a5c', letter: '#ffa6d6' },
@@ -251,15 +251,17 @@ export function createRoom(outlines) {
     const corner = new THREE.Vector3();
 
     // `look` is where the room ends up on screen once the camera has pulled back (p = 1).
+    // Below zero the camera is closer than the screen's full width, for flying into a project.
     function pose({ p, aspect, look, width, height, depth, top, lamp }) {
         const apparent = width * (look.width / width) ** p;
         const back = (width / apparent - 1) * depth;
+        const q = Math.max(0, p);
         // The screen takes the shape of the work, within a 16:9 area once the room is in view.
-        const fit = THREE.MathUtils.lerp(1, Math.min(1, (aspect * 9) / 16), p);
+        const fit = THREE.MathUtils.lerp(1, Math.min(1, (aspect * 9) / 16), q);
         const side = 0.5 * fit;
         const half = side / aspect;
-        const screenY = THREE.MathUtils.lerp(height / 2, look.y, p) + top;
-        const eyeline = (height / 2 - THREE.MathUtils.lerp(height / 2, look.eyeline, p) - top) / depth;
+        const screenY = THREE.MathUtils.lerp(height / 2, look.y, q) + top;
+        const eyeline = (height / 2 - THREE.MathUtils.lerp(height / 2, look.eyeline, q) - top) / depth;
         const stretch = (depth * width) / look.width / (width * VIEWER);
         group.matrix.set(
             width, 0, 0, 0,

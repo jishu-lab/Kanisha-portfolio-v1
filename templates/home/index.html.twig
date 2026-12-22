@@ -7,16 +7,7 @@
     {{ include('home/_glyphs.html.twig') }}
     <canvas class="stage" aria-hidden="true"></canvas>
 
-    <header class="bar" data-act="top">
-        <a class="bar-name" href="#top">Kanisha Arora</a>
-        <nav aria-label="Main">
-            <a href="#design">Design</a>
-            <a href="#video">Video</a>
-            <a href="#vfx">VFX</a>
-            <a href="#projects">Projects</a>
-            <a href="#contact">Contact</a>
-        </nav>
-    </header>
+    {{ include('_bar.html.twig', {act: 'top', base: ''}) }}
 
     <main>
         <section id="top" class="act act-top">
@@ -38,6 +29,8 @@
                 </div>
             </div>
         </section>
+
+        {{ include('home/_projects.html.twig') }}
 
         <section id="design" class="act act-design" aria-labelledby="design-title">
             <div class="pin pin-back">
@@ -86,8 +79,6 @@
                 <p class="vfx-copy vfx-copy-b">Green screen out, ocean in.</p>
             </div>
         </section>
-
-        {{ include('home/_projects.html.twig') }}
 
         <section id="contact" class="act act-contact" aria-labelledby="contact-title">
             <div class="contact-copy">
