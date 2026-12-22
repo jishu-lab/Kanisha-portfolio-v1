@@ -1,0 +1,3 @@
+_pentatrion_vite:
+    resource: '@PentatrionViteBundle/Resources/config/routing.yaml'
+    prefix: /build

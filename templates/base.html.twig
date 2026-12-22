@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>{% block title %}Kanisha | Portfolio{% endblock %}</title>
+        <meta name="description" content="{% block description %}Portfolio of Kanisha Arora.{% endblock %}">
+        <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
+        <meta name="theme-color" content="#ffa6d6">
+        {% block stylesheets %}{{ vite_entry_link_tags('app') }}{% endblock %}
+        <script>matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.add('waiting')</script>
+        {% block javascripts %}{{ vite_entry_script_tags('app') }}{% endblock %}
+    </head>
+    <body>
+        {% block body %}{% endblock %}
+    </body>
+</html>

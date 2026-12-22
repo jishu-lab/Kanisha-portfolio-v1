@@ -1,0 +1,42 @@
+{#
+    The name as artwork, in a landscape and a portrait lockup.
+    `hero` sets the K as an oversized initial for the opening screen.
+#}
+{% set advance = {K: 787, a: 654, n: 716, i: 366, s: 593, h: 710, A: 698, r: 579, o: 656} %}
+{% set lockups = hero|default(false) ? {
+    wide: {box: '-70 -1745 5710 2480', rows: [
+        {text: 'K', x: 0, y: 0, scale: 2.6},
+        {text: 'anisha', x: 1930, y: 0, scale: 1},
+        {text: 'Arora', x: 2454, y: 725, scale: 1},
+    ]},
+    tall: {box: '-40 -2485 3260 3950', rows: [
+        {text: 'K', x: 60, y: 0, scale: 3.7},
+        {text: 'anisha', x: 0, y: 720, scale: 0.86},
+        {text: 'Arora', x: 0, y: 1450, scale: 1},
+    ]},
+} : {
+    wide: {box: '-30 -745 4500 1480', rows: [
+        {text: 'Kanisha', x: 0, y: 0, scale: 1},
+        {text: 'Arora', x: 1298, y: 725, scale: 1},
+    ]},
+    tall: {box: '-40 -990 3230 2830', rows: [
+        {text: 'Kan', x: 0, y: 0, scale: 1.47},
+        {text: 'isha', x: 0, y: 1060, scale: 1.37},
+        {text: 'Arora', x: 0, y: 1790, scale: 1},
+    ]},
+} %}
+{% for name, lockup in lockups %}
+    <svg class="wordmark wordmark-{{ name }}" viewBox="{{ lockup.box }}" fill="currentColor" aria-hidden="true">
+        {% for row in lockup.rows %}
+            {% set x = 0 %}
+            <g transform="translate({{ row.x }} {{ row.y }}) scale({{ row.scale }})">
+                {% for letter in row.text|split('') %}
+                    <g transform="translate({{ x }} 0)">
+                        <g class="letter"><use href="#g-{{ letter }}"{{ letter == 'K' ? ' data-slot' }}/></g>
+                    </g>
+                    {% set x = x + advance[letter] - 6 %}
+                {% endfor %}
+            </g>
+        {% endfor %}
+    </svg>
+{% endfor %}

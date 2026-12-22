@@ -1,0 +1,18 @@
+
+###> symfony/framework-bundle ###
+/.env.local
+/.env.local.php
+/.env.*.local
+/config/secrets/prod/prod.decrypt.private.php
+/public/bundles/
+/var/
+/vendor/
+###< symfony/framework-bundle ###
+
+/node_modules/
+/public/build/
+/.postgres/
+Inspo/design4me___2026-01-07_18-24-45_3804823384203254445_4866438428.mp4
+Inspo/reach.webs_2025-12-29_05-25-11_3797908944539479908_78389418203.mp4
+Inspo/sites.txt
+Inspo/syhrimustofa_2025-11-14_11-30-00_3765478268939159703_55399618422.mp4

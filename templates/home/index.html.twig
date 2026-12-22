@@ -1,0 +1,90 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Kanisha Arora, graphic designer, video and VFX editor{% endblock %}
+{% block description %}Portfolio of Kanisha Arora, a graphic designer, video editor and VFX editor.{% endblock %}
+
+{% block body %}
+    {{ include('home/_glyphs.html.twig') }}
+    <canvas class="stage" aria-hidden="true"></canvas>
+
+    <header class="bar" data-act="top">
+        <a class="bar-name" href="#top">Kanisha Arora</a>
+        <nav aria-label="Main">
+            <a href="#design">Design</a>
+            <a href="#video">Video</a>
+            <a href="#vfx">VFX</a>
+            <a href="#contact">Contact</a>
+        </nav>
+    </header>
+
+    <main>
+        <section id="top" class="act act-top">
+            <div class="pin pin-back">
+                <div class="lockup">
+                    <h1 class="sr-only">Kanisha Arora</h1>
+                    {{ include('home/_wordmark.html.twig', {hero: true}) }}
+                    <p class="lockup-note roles">
+                        <a href="#design">Graphic designer</a>
+                        <a href="#video">Video editor</a>
+                        <a href="#vfx">VFX editor</a>
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <section id="design" class="act act-design" aria-labelledby="design-title">
+            <div class="pin pin-back">
+                {{ include('home/_posters.html.twig') }}
+                <div class="copy design-copy">
+                    <h2 id="design-title">Graphic<br>design</h2>
+                    <p>Posters, identities and social graphics, drawn one point at a time.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="video" class="act act-video" aria-labelledby="video-title">
+            <div class="pin pin-back">
+                <div class="copy video-copy">
+                    <h2 id="video-title">Video<br>editing</h2>
+                    <p>Reels, films and title sequences. Each slice of this K is a slightly later moment of the same spin.</p>
+                </div>
+                <div class="strip" aria-hidden="true">
+                    {% for i in 0..8 %}<div class="frame"></div>{% endfor %}
+                </div>
+            </div>
+            <div class="pin pin-front">
+                <div class="blades" aria-hidden="true">{% for i in 0..3 %}<i></i>{% endfor %}</div>
+                <p class="strip-copy">Then the frames that slow it down come out.</p>
+            </div>
+        </section>
+
+        <section id="vfx" class="act act-vfx" aria-labelledby="vfx-title">
+            <div class="pin pin-back">
+                <div class="markers" aria-hidden="true">{% for i in 0..7 %}<i></i>{% endfor %}</div>
+                <h2 id="vfx-title" class="vfx-title">VFX</h2>
+            </div>
+            <div class="pin pin-front">
+                <div class="wipe wipe-clay" aria-hidden="true"><span>Clay</span></div>
+                <div class="wipe wipe-final" aria-hidden="true"><span>Final</span></div>
+                <p class="vfx-copy vfx-copy-a">Modelling, compositing and cleanup, one pass at a time.</p>
+                <p class="vfx-copy vfx-copy-b">Green screen out, ocean in.</p>
+            </div>
+        </section>
+
+        <section id="contact" class="act act-contact" aria-labelledby="contact-title">
+            <div class="contact-copy">
+                <h2 id="contact-title">Tell me what<br>you’re making</h2>
+                <p class="contact-links">
+                    <a href="mailto:{{ contact.email }}">{{ contact.email }}</a>
+                    {% for label, url in contact.links %}
+                        <a href="{{ url }}" rel="me noopener">{{ label }}</a>
+                    {% endfor %}
+                </p>
+            </div>
+            <div class="lockup">
+                {{ include('home/_wordmark.html.twig') }}
+                <p class="lockup-note">Graphic design,<br>video and VFX</p>
+            </div>
+        </section>
+    </main>
+{% endblock %}

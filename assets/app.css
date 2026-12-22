@@ -1,0 +1,225 @@
+@import "tailwindcss" source(none);
+@import "@fontsource-variable/anek-latin/wdth.css";
+@source "../templates";
+@source "./";
+
+@theme {
+    --font-sans: 'Anek Latin Variable', 'Arial Narrow', sans-serif;
+    --color-pink: #ffa6d6;
+    --color-red: #e3170a;
+    --color-cobalt: #2b2bff;
+    --color-yellow: #ffd21f;
+    --color-green: #00c853;
+    --color-ink: #1b0710;
+}
+
+:root {
+    --gutter: clamp(1rem, 2.8vw, 3rem);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth; }
+}
+
+body {
+    background: var(--color-pink);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: clamp(1.125rem, 0.95rem + 0.6vw, 1.625rem);
+    font-weight: 500;
+    line-height: 1.25;
+    overflow-x: clip;
+}
+
+::selection { background: var(--color-ink); color: var(--color-pink); }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 5px; border-radius: 2px; }
+
+/*
+ * Layering: each act has a pin behind the WebGL canvas and, where needed, one in
+ * front of it. Acts must not create a stacking context or the canvas cannot sit between.
+ */
+.stage {
+    position: fixed;
+    inset: 0 auto auto 0;
+    width: 100vw;
+    height: 100lvh;
+    z-index: 1;
+    pointer-events: none;
+}
+
+.act { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+.act-top { height: 200svh; background: var(--color-pink); color: #5c0a12; }
+.act-design { height: 460svh; background: var(--color-cobalt); color: #fff; }
+.act-video { height: 470svh; background: var(--color-yellow); color: #14106b; }
+.act-vfx { height: 480svh; background: var(--color-green); color: #00210e; }
+
+.pin {
+    grid-area: 1 / 1;
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    align-self: start;
+    overflow: clip;
+}
+.pin-back { z-index: 0; }
+.pin-front { z-index: 2; pointer-events: none; }
+
+h2 {
+    font-size: clamp(4.5rem, 14.5vw, 17rem);
+    font-stretch: 75%;
+    font-weight: 800;
+    line-height: 0.78;
+    letter-spacing: -0.035em;
+}
+
+.bar {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 3;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    padding: 1rem var(--gutter);
+    pointer-events: none;
+    font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.3rem);
+    font-weight: 600;
+}
+.bar nav { display: flex; margin-left: auto; }
+.bar a {
+    padding: 0.55rem 0.85rem 0.4rem;
+    background: var(--bar, #5c0a12);
+    color: var(--bar-text, var(--color-pink));
+    pointer-events: auto;
+    text-underline-offset: 0.25em;
+    text-decoration-thickness: 2px;
+}
+.bar a:focus-visible { outline-color: var(--bar-text); outline-offset: -5px; }
+.bar a:hover, .bar a[aria-current] { text-decoration-line: underline; }
+.bar-name { transition: opacity 0.2s, visibility 0.2s; }
+.bar[data-act='top'] .bar-name, .bar[data-act='contact'] .bar-name { opacity: 0; visibility: hidden; }
+
+/* Name lockup, shared by the opening and the contact section */
+.lockup { position: relative; width: min(100%, calc((100svh - 7rem) * 2.29)); margin-inline: auto; }
+.wordmark { display: block; width: 100%; height: auto; overflow: visible; }
+.wordmark-tall { display: none; }
+.act-top .pin { display: grid; align-items: end; padding: 4.5rem var(--gutter) clamp(1.5rem, 5svh, 4rem); }
+.act-top .wordmark { color: var(--color-red); }
+.gl [data-slot] { visibility: hidden; }
+/* Holds the name back until the entrance starts; gives up after 3s if the script never runs. */
+.waiting .act-top .lockup { animation: give-up 1ms 3s both; }
+@keyframes give-up { from { visibility: hidden; } }
+
+.lockup-note {
+    position: absolute;
+    left: 0.4%;
+    bottom: 1.5%;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    font-size: clamp(1.125rem, 2.9vw, 3.4rem);
+    font-stretch: 82%;
+    font-weight: 700;
+    line-height: 1.12;
+    letter-spacing: -0.01em;
+}
+.lockup-note a { text-decoration: underline transparent 2px; text-underline-offset: 0.16em; transition: text-decoration-color 0.2s; }
+.lockup-note a:hover { text-decoration-color: currentColor; }
+
+.copy { position: absolute; left: var(--gutter); right: var(--gutter); bottom: clamp(1.5rem, 5svh, 4rem); }
+.copy p { max-width: 23em; margin-top: 2.6rem; text-wrap: balance; }
+
+/* Design */
+.wall {
+    --ph: min(47svh, 34vw);
+    --gap: calc(var(--ph) * 0.07);
+    position: absolute;
+    inset: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: var(--gap);
+}
+.wall-col { flex: none; display: flex; flex-direction: column; gap: var(--gap); }
+.poster { display: block; height: var(--ph); width: calc(var(--ph) * 0.75); overflow: hidden; }
+.edit-cursor { opacity: 0; }
+
+/* Video */
+.strip, .blades { position: absolute; inset: 0; }
+.frame, .blades i { position: absolute; left: 50%; top: 50%; visibility: hidden; }
+.frame {
+    --fh: min(50svh, 23.6vw);
+    height: var(--fh);
+    width: calc(var(--fh) * 0.8);
+    margin: calc(var(--fh) / -2) 0 0 calc(var(--fh) * -0.4);
+    border-inline: 2px solid var(--color-yellow);
+    background: var(--color-pink);
+}
+.blades i { width: 4px; height: min(64svh, 32vw); margin: calc(min(64svh, 32vw) / -2) 0 0 -2px; background: var(--color-red); transform-origin: top; }
+.strip-copy { position: absolute; left: var(--gutter); bottom: clamp(1.5rem, 5svh, 4rem); visibility: hidden; }
+.strip-copy, .vfx-copy-b { max-width: 17em; font-size: clamp(1.75rem, 3.6vw, 4rem); font-weight: 700; font-stretch: 80%; line-height: 1; letter-spacing: -0.015em; text-wrap: balance; }
+
+/* VFX */
+.vfx-title { position: absolute; left: calc(var(--gutter) - 0.4vw); bottom: clamp(8.5rem, 20svh, 13rem); font-size: min(36vw, 74svh); line-height: 0.66; }
+.markers i { position: absolute; width: 1.5rem; height: 1.5rem; background: linear-gradient(#00210e, #00210e) 50% / 100% 3px no-repeat, linear-gradient(#00210e, #00210e) 50% / 3px 100% no-repeat; }
+.markers i:nth-child(1) { left: 6%; top: 14%; }
+.markers i:nth-child(2) { left: 34%; top: 11%; }
+.markers i:nth-child(3) { left: 66%; top: 11%; }
+.markers i:nth-child(4) { left: 92%; top: 14%; }
+.markers i:nth-child(5) { left: 4%; top: 36%; }
+.markers i:nth-child(6) { left: 30%; top: 92%; }
+.markers i:nth-child(7) { left: 70%; top: 92%; }
+.markers i:nth-child(8) { left: 94%; top: 70%; }
+.wipe { position: absolute; left: 0; top: 12%; bottom: 12%; width: 3px; margin-left: -1.5px; background: currentColor; visibility: hidden; }
+.wipe span { position: absolute; right: 0; top: 0; padding: 0.25rem 0.7rem 0.15rem; background: #00210e; color: var(--color-green); font-weight: 600; }
+.vfx-copy { position: absolute; left: var(--gutter); bottom: clamp(1.5rem, 5svh, 4rem); }
+.vfx-copy-a { max-width: 17em; text-wrap: balance; }
+.vfx-copy-b { visibility: hidden; color: #f3f7f6; }
+
+/* Contact */
+.act-contact {
+    min-height: 100svh;
+    grid-template-rows: 1fr auto;
+    gap: 2rem;
+    padding: 6rem var(--gutter) clamp(1.5rem, 5svh, 4rem);
+    background: #d3120a;
+    color: #fff3f9;
+}
+.act-contact .wordmark { color: var(--color-pink); }
+.act-contact .lockup-note { font-size: clamp(1.125rem, 2.1vw, 2.4rem); }
+.act-contact h2 { font-size: min(clamp(3.6rem, 9vw, 12rem), 17svh); line-height: 0.82; }
+.act-contact .lockup { width: min(100%, calc((100svh - 11rem - 29svh) * 3.04)); margin-inline: 0; }
+.contact-copy { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; align-content: flex-start; gap: 2rem 3rem; }
+.contact-links { display: flex; flex-direction: column; align-items: flex-end; gap: 0.3em; font-size: clamp(1.6rem, 3.3vw, 4rem); font-stretch: 78%; font-weight: 700; line-height: 1; letter-spacing: -0.015em; }
+.contact-links a { text-decoration: underline 0.07em; text-underline-offset: 0.14em; transition: color 0.2s; }
+.contact-links a:hover { color: var(--color-yellow); }
+
+@media (max-aspect-ratio: 4/5) {
+    .wordmark-wide { display: none; }
+    .wordmark-tall { display: block; }
+    .lockup { width: min(100%, calc((100svh - 14rem) * 0.82)); margin-inline: 0; }
+    .act-contact .lockup { width: 100%; }
+    .contact-links { align-items: flex-start; font-size: clamp(1.7rem, 8.4vw, 4rem); }
+    .lockup-note, .act-contact .lockup-note { position: static; margin-top: 1.5rem; font-size: clamp(1.6rem, 7vw, 3rem); }
+    .act-contact .lockup-note { font-size: clamp(1.25rem, 5.6vw, 2.4rem); }
+    h2 { font-size: clamp(4.5rem, 25vw, 14rem); }
+    .act-contact h2 { font-size: clamp(3.4rem, 17.5vw, 9rem); }
+    .wall { --ph: min(44svh, 66vw); }
+    .frame { --fh: min(36svh, 62vw); }
+    .blades i { height: 44svh; margin-top: -22svh; }
+    .vfx-title { font-size: 48vw; bottom: 9rem; }
+    .wipe { bottom: 40%; }
+    .markers i:nth-child(n + 5) { display: none; }
+}
+
+@media (max-width: 480px) {
+    .bar-name { display: none; }
+    .bar nav { margin: 0; width: 100%; }
+    .bar nav a { flex: auto; text-align: center; }
+}
+
+/* Everything is laid out in its finished state, one screen per act, when motion is off. */
+@media (prefers-reduced-motion: reduce) {
+    .act-top, .act-design, .act-video, .act-vfx { height: 100svh; }
+    .design-copy { left: 0; right: auto; bottom: 0; padding: var(--gutter); background: var(--color-cobalt); }
+}

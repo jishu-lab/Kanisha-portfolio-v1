@@ -1,0 +1,87 @@
+{#
+    The poster wall. Every poster is a 3:4 tile, so any of them can be replaced with
+    <img src="..." alt="..."> once there is real work to show. Keep poster-edit: the
+    scroll sequence draws the K inside it.
+#}
+<div class="wall" aria-hidden="true">
+    <div class="wall-col" data-col="-2">
+        <svg class="poster" viewBox="0 0 300 400">
+            <rect width="300" height="400" fill="#ffd21f"/>
+            {% for i in 0..6 %}
+                <use href="#g-i" fill="{{ i % 2 ? '#ff5fb0' : '#e3170a' }}" transform="translate(150 200) rotate({{ i * 360 / 7 }}) scale(.25) translate(-190 -90)"/>
+            {% endfor %}
+            <circle cx="150" cy="200" r="26" fill="#1b0710"/>
+        </svg>
+    </div>
+
+    <div class="wall-col" data-col="-1">
+        <svg class="poster" viewBox="0 0 300 400">
+            <rect width="300" height="400" fill="#1b0710"/>
+            <path class="halftone" fill="#ffa6d6"/>
+        </svg>
+        <svg class="poster" viewBox="0 0 300 400">
+            <rect width="300" height="400" fill="#00c853"/>
+            {% for row in 0..4 %}
+                {% for col in 0..3 %}
+                    {% set turned = (row + col) % 2 %}
+                    <use href="#g-s" fill="{{ turned ? '#fff' : '#00351a' }}" transform="translate({{ 38 + col * 75 }} {{ 40 + row * 80 }}) rotate({{ turned * 180 }}) scale(.13) translate(-291 267)"/>
+                {% endfor %}
+            {% endfor %}
+        </svg>
+    </div>
+
+    <div class="wall-col" data-col="0">
+        <svg class="poster" viewBox="0 0 300 400">
+            <rect width="300" height="400" fill="#e3170a"/>
+            {% for i in 0..6 %}
+                <use href="#g-o" fill="{{ cycle(['#ffa6d6', '#1b0710', '#ffd21f'], i) }}" transform="translate(150 200) rotate({{ i * 14 }}) scale({{ 0.78 - i * 0.11 }}) translate(-331 260)"/>
+            {% endfor %}
+        </svg>
+        <svg class="poster poster-edit" viewBox="0 0 300 400">
+            <rect width="300" height="400" fill="#2b2bff"/>
+            <circle class="edit-flood" cx="150" cy="200" r="0" fill="#ffa6d6"/>
+            <g class="edit-k">
+                <path class="edit-fill" fill="#ffa6d6"/>
+                <path class="edit-line" fill="none" stroke="#ffa6d6" stroke-width="4"/>
+                <g class="edit-handles" stroke="#ffd21f" stroke-width="2.5" fill="#ffd21f"></g>
+                <g class="edit-points" fill="#fff"></g>
+                <path class="edit-cursor" d="M0 0V62L17 47L29 74L42 68L30 42L52 40Z" fill="#fff" stroke="#1b0710" stroke-width="4" stroke-linejoin="round"/>
+            </g>
+        </svg>
+        <svg class="poster" viewBox="0 0 300 400">
+            <rect width="300" height="400" fill="#f6f4ff"/>
+            {% for ink in ['#ffd21f', '#ff5fb0', '#2b2bff'] %}
+                <use href="#g-h" fill="{{ ink }}" style="mix-blend-mode:multiply" transform="translate({{ 26 + loop.index0 * 26 }} {{ 330 + loop.index0 * 24 }}) scale(.36 .4)"/>
+            {% endfor %}
+        </svg>
+    </div>
+
+    <div class="wall-col" data-col="1">
+        <svg class="poster" viewBox="0 0 300 400">
+            <rect width="300" height="400" fill="#ffa6d6"/>
+            {% for i in 0..8 %}
+                <clipPath id="strip-{{ i }}"><rect x="-300" y="{{ 60 + i * 32 }}" width="900" height="32.6"/></clipPath>
+                <g transform="translate({{ [0, 26, -18, 40, -34, 14, -46, 30, 0][i] }} 0)">
+                    <g clip-path="url(#strip-{{ i }})"><use href="#g-A" fill="#2b2bff" transform="translate(12 340) scale(.4)"/></g>
+                </g>
+            {% endfor %}
+        </svg>
+        <svg class="poster" viewBox="0 0 300 400">
+            <rect width="300" height="400" fill="#ffd21f"/>
+            <circle cx="196" cy="116" r="84" fill="#e3170a"/>
+            <svg y="190" width="300" height="210" viewBox="0 190 300 210">
+                <use href="#g-i" fill="#1b0710" transform="translate(34 384) scale(.52)"/>
+                <rect y="190" width="300" height="0"/>
+            </svg>
+        </svg>
+    </div>
+
+    <div class="wall-col" data-col="2">
+        <svg class="poster" viewBox="0 0 300 400">
+            <rect width="300" height="400" fill="#f6f4ff"/>
+            {% for i in 0..4 %}
+                <use href="#g-n" fill="{{ cycle(['#e3170a', '#2b2bff', '#ffd21f', '#1b0710', '#00c853'], i) }}" transform="translate({{ 14 + i * 9 }} {{ 392 - i * 62 }}) scale({{ 0.4 - i * 0.03 }})"/>
+            {% endfor %}
+        </svg>
+    </div>
+</div>
