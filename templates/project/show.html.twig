@@ -7,7 +7,7 @@
             {{ vite_entry_link_tags('project') }}
 {% endblock %}
 {% block javascripts %}{{ vite_entry_script_tags('project') }}{% endblock %}
-{% block body_attributes %} class="case" data-room="{{ project.room }}" data-craft="{{ project.craft }}"{% endblock %}
+{% block body_attributes %} class="case" data-craft="{{ project.craft }}"{% endblock %}
 
 {% block body %}
     {% set home = path('app_home') %}
@@ -76,7 +76,7 @@
             </section>
         {% endif %}
 
-        <nav class="case-next" data-room="{{ next.room }}" aria-label="More work">
+        <nav class="case-next" aria-label="More work">
             <a class="case-next-link" href="{{ path('app_project', {slug: next.slug}) }}">
                 <span class="case-next-title"><span>Next</span>{{ next.title }}</span>
                 <span class="case-next-screen"><img src="{{ asset(next.image) }}" alt=""></span>

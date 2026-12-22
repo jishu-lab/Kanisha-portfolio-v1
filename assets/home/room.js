@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { parsePath } from './outline.js';
 
 // Room space: the screen is one unit wide and centred on the origin, +z runs towards the viewer.
 const WALL = 0.78;
@@ -11,21 +10,28 @@ const GAP = 0.06;
 
 // Values are display colours, written straight to the canvas.
 const raw = (hex) => new THREE.Color().setHex(parseInt(hex.slice(1), 16), THREE.LinearSRGBColorSpace);
-export const THEMES = {
-    opening: { paint: '#d3170d', shade: '#3a0408', letter: '#ffa6d6' },
-    pink: { paint: '#ffa6d6', shade: '#7d0f4b', letter: '#e3170a' },
-    yellow: { paint: '#ffd21f', shade: '#a8320a', letter: '#2b2bff' },
-    cobalt: { paint: '#4a4aff', shade: '#0a0a5c', letter: '#ffa6d6' },
-    green: { paint: '#19e06d', shade: '#00452b', letter: '#ffa6d6' },
-    red: { paint: '#ff3a22', shade: '#5c0a12', letter: '#ffd21f' },
-};
+const SHADE = raw('#0e0e0f');
+const NEUTRAL = raw('#6f6e6c');
+
+// The light a picture throws on the room: its own average colour, mostly drained, at a fixed brightness.
+export function lightFrom(image) {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 12;
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    context.drawImage(image, 0, 0, 12, 12);
+    const { data } = context.getImageData(0, 0, 12, 12);
+    const sum = [0, 0, 0];
+    for (let i = 0; i < data.length; i += 4) for (let c = 0; c < 3; c++) sum[c] += data[i + c];
+    const mean = (sum[0] + sum[1] + sum[2]) / 3 || 1;
+    return new THREE.Color(...sum.map((v) => NEUTRAL.g * (1 + (v / mean - 1) * 0.55)));
+}
 
 const COMMON = /* glsl */ `
-uniform vec3 uPaintA, uPaintB, uShadeA, uShadeB, uEye;
-uniform float uT, uFloor, uCeiling, uSeats, uGlow;
+uniform vec3 uPaintA, uPaintB, uShade, uEye;
+uniform float uT, uFloor, uCeiling, uGlow;
 uniform vec2 uHalf;
 
-// Paint spreads from the screen towards the viewer as the next project comes in.
+// Light spreads from the screen towards the viewer as the next project comes in.
 float front(vec3 p) {
     vec2 q = max(abs(p.xy) - uHalf, 0.);
     return smoothstep(0., .5, uT * 3.4 - length(vec3(q, p.z)));
@@ -53,63 +59,54 @@ vec3 fitted(sampler2D slide, vec2 uv, vec4 fit, vec3 back, float blur) {
 }
 vec3 slideAt(vec2 uv, float blur) {
     float x = uv.x + uT * ${1 + GAP};
-    if (x < 0.) return vec3(.06, .02, .04);
+    if (x < 0.) return vec3(.05);
     if (x <= 1.) return fitted(uSlideA, vec2(x, uv.y), uFitA, uBackA, blur);
-    if (x < ${1 + GAP}) return vec3(.06, .02, .04);
+    if (x < ${1 + GAP}) return vec3(.05);
     return fitted(uSlideB, vec2(x - ${1 + GAP}, uv.y), uFitB, uBackB, blur);
 }`;
 
-const SEATED = /* glsl */ `
-attribute float aSeat;
-varying vec3 vP, vN;
-${COMMON}
-vec3 seated(vec3 p) {
-    float t = clamp(uSeats * 2. - aSeat * .09, 0., 1.) - 1.;
-    float up = 1. + t * t * (2.4 * t + 1.4);
-    p.y += uFloor - (1. - up) * .2;
-    return p;
-}`;
+// Her name on one line, as a mask. A texture rather than geometry, because at this angle
+// mipmaps and anisotropic filtering keep the edges far cleaner than antialiased triangles.
+const NAME = 'Kanisha Arora';
+const NAME_BOX = { top: 760, bottom: 40, side: 40, space: 190 };
 
-function letterRow(outlines, text, em, z, firstSeat) {
-    const parts = [];
-    let x = 0;
-    [...text].forEach((char, i) => {
-        const { d, advance } = outlines[char];
-        const path = new THREE.ShapePath();
-        for (const { type, points: p } of parsePath(d)) {
-            if (type === 'M') path.moveTo(p[0], -p[1]);
-            if (type === 'L') path.lineTo(p[0], -p[1]);
-            if (type === 'C') path.bezierCurveTo(p[0], -p[1], p[2], -p[3], p[4], -p[5]);
-        }
-        const geometry = new THREE.ExtrudeGeometry(path.toShapes(), {
-            depth: 190, curveSegments: 6, bevelThickness: 26, bevelSize: 20, bevelOffset: -20, bevelSegments: 3,
-        });
-        geometry.deleteAttribute('uv');
-        geometry.translate(x, 0, 0);
-        geometry.setAttribute('aSeat', new THREE.BufferAttribute(new Float32Array(geometry.attributes.position.count).fill(firstSeat + i), 1));
-        parts.push(geometry);
-        x += advance - 6;
+function drawName(outlines, anisotropy) {
+    const steps = [...NAME].map((char) => (char === ' ' ? NAME_BOX.space : outlines[char].advance));
+    const width = steps.reduce((sum, step) => sum + step, 0) + NAME_BOX.side * 2;
+    const height = NAME_BOX.top + NAME_BOX.bottom;
+    const canvas = document.createElement('canvas');
+    canvas.width = 3072;
+    canvas.height = Math.round((3072 * height) / width);
+    const context = canvas.getContext('2d');
+    const scale = canvas.width / width;
+    context.fillStyle = '#000';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.fillStyle = '#fff';
+    let x = NAME_BOX.side;
+    [...NAME].forEach((char, i) => {
+        context.setTransform(scale, 0, 0, scale, x * scale, NAME_BOX.top * scale);
+        if (char !== ' ') context.fill(new Path2D(outlines[char].d));
+        x += steps[i];
     });
-    const row = mergeGeometries(parts);
-    row.translate(-x / 2, 0, 0);
-    row.scale(em, em, em);
-    row.translate(0, 0, z);
-    return row;
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.anisotropy = anisotropy;
+    return texture;
 }
 
-export function createRoom(outlines) {
-    const blank = new THREE.DataTexture(new Uint8Array([27, 7, 16, 255]), 1, 1);
+export function createRoom(outlines, anisotropy) {
+    const blank = new THREE.DataTexture(new Uint8Array([20, 20, 20, 255]), 1, 1);
     blank.needsUpdate = true;
     const uniforms = {
         uPaintA: { value: raw('#000000') }, uPaintB: { value: raw('#000000') },
-        uShadeA: { value: raw('#000000') }, uShadeB: { value: raw('#000000') },
+        uShade: { value: SHADE },
         uBackA: { value: raw('#000000') }, uBackB: { value: raw('#000000') },
         uSlideA: { value: blank }, uSlideB: { value: blank },
         uFitA: { value: new THREE.Vector4(1, 1, 0, 0) }, uFitB: { value: new THREE.Vector4(1, 1, 0, 0) },
         uEye: { value: new THREE.Vector3(0, 0, VIEWER) },
         uHalf: { value: new THREE.Vector2(0.5, 0.28) },
         uT: { value: 0 }, uAspect: { value: 16 / 9 }, uFloor: { value: -FLOOR }, uCeiling: { value: CEILING },
-        uSeats: { value: 0 }, uGlow: { value: 0 }, uBeam: { value: 0 },
+        uName: { value: drawName(outlines, anisotropy) }, uNameBox: { value: new THREE.Vector3() }, uNameLit: { value: 0 },
+        uGlow: { value: 0 }, uBeam: { value: 0 },
     };
     const scene = new THREE.Scene();
     const group = new THREE.Group();
@@ -147,20 +144,29 @@ export function createRoom(outlines) {
         varying vec3 vP, vN;
         ${COMMON}
         ${SLIDES}
+        uniform sampler2D uName;
+        uniform vec3 uNameBox;
+        uniform float uNameLit;
         void main() {
+            // The name lies on the floor, drawn long so that it reads in proportion from the seats.
+            vec2 at = vec2(vP.x / uNameBox.x + .5, (uNameBox.y - vP.z) / (uNameBox.y - uNameBox.z));
+            float name = texture2D(uName, at).r * step(abs(at.x - .5), .5) * step(abs(at.y - .5), .5);
             float m = front(vP);
-            vec3 paint = mix(uPaintA, uPaintB, m), shade = mix(uShadeA, uShadeB, m);
+            vec3 paint = mix(uPaintA, uPaintB, m), shade = uShade;
             vec3 n = vN;
             float light;
             if (vN.z > .5) {
-                light = .16 + .62 * uGlow * exp(-length(max(abs(vP.xy) - uHalf, 0.)) * 5.);
+                light = .12 + .6 * uGlow * exp(-length(max(abs(vP.xy) - uHalf, 0.)) * 5.);
             } else {
                 // Side walls hang in folds, so the screen light catches every pleat.
-                if (abs(vN.x) > .5) n = normalize(n + vec3(0., 0., .75 * sin(vP.z * 46.)));
+                if (abs(vN.x) > .5) n = normalize(n + vec3(0., 0., .5 * sin(vP.z * 46.)));
                 light = lit(vP, n) * (vN.y < -.5 ? .5 : 1.15);
             }
             vec3 col = mix(shade, paint, clamp(light, 0., 1.)) + paint * max(light - 1., 0.) * .35;
             if (vN.y > .5) {
+                // The light picks it out from the screen end towards the viewer.
+                name *= smoothstep(0., .35, uNameLit * 1.35 - (1. - at.y));
+                col = mix(col, mix(paint, vec3(1.), .5) * (.42 + .75 * light), name);
                 vec3 ray = vP - uEye;
                 vec3 hit = vP + vec3(ray.x, -ray.y, ray.z) * (-vP.z / ray.z);
                 vec2 uv = hit.xy / uHalf * .5 + .5;
@@ -169,7 +175,7 @@ export function createRoom(outlines) {
                 col = mix(col, slideAt(clamp(uv, 0., 1.), 2.5), shine);
                 float strip = smoothstep(${WALL - 0.018}, ${WALL - 0.014}, abs(vP.x));
                 // Fades out before it reaches the captions in the corners.
-                col = mix(col, mix(paint, vec3(1.), .55), strip * uGlow * smoothstep(.75, .2, vP.z));
+                col = mix(col, mix(paint, vec3(1.), .4), strip * uGlow * smoothstep(.75, .2, vP.z));
             }
             gl_FragColor = vec4(col, 1.);
         }`));
@@ -189,44 +195,6 @@ export function createRoom(outlines) {
     picture.renderOrder = 2;
     group.add(picture);
 
-    const audience = mergeGeometries([letterRow(outlines, 'Kanisha', 0.000152, 0.26, 0), letterRow(outlines, 'Arora', 0.00016, 0.66, 7)]);
-    group.add(add(audience, /* glsl */ `
-        ${SEATED}
-        void main() {
-            vP = seated(position);
-            vN = normal;
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(vP, 1.);
-        }`, /* glsl */ `
-        varying vec3 vP, vN;
-        ${COMMON}
-        void main() {
-            if (vP.y < uFloor) discard;
-            vec3 n = normalize(vN);
-            float m = front(vP);
-            vec3 paint = mix(uPaintA, uPaintB, m), shade = mix(uShadeA, uShadeB, m);
-            float light = lit(vP, n) * 1.5;
-            gl_FragColor = vec4(mix(mix(shade * .55, paint, .1 + .12 * max(n.y, 0.)), mix(paint, vec3(1.), .4), clamp(light * 1.3, 0., 1.)), 1.);
-        }`));
-
-    // Their shadows, thrown across the floor by the screen.
-    group.add(add(audience, /* glsl */ `
-        ${SEATED}
-        void main() {
-            vP = seated(position);
-            vN = normal;
-            vec3 lamp = vec3(vP.x * .5, -.02, 0.);
-            vP.y = min(vP.y, -.08);
-            vec3 p = lamp + (vP - lamp) * ((uFloor - lamp.y) / (max(vP.y, uFloor) - lamp.y));
-            vP = p;
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.);
-        }`, /* glsl */ `
-        varying vec3 vP, vN;
-        ${COMMON}
-        void main() {
-            float m = front(vP);
-            gl_FragColor = vec4(mix(mix(uShadeA, uShadeB, m), mix(uPaintA, uPaintB, m), .16), 1.);
-        }`, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }));
-
     // Four sides of light between the K and the corners of the screen.
     const beamGeometry = new THREE.BufferGeometry();
     beamGeometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(36), 3));
@@ -240,11 +208,11 @@ export function createRoom(outlines) {
         uniform vec3 uPaintA, uPaintB;
         void main() {
             float shutter = 1. - .75 * sin(uT * 3.14159);
-            gl_FragColor = vec4(mix(mix(uPaintA, uPaintB, uT), vec3(1.), .5), uBeam * shutter * mix(.3, .035, sqrt(vFar)));
+            gl_FragColor = vec4(mix(mix(uPaintA, uPaintB, uT), vec3(1.), .6), uBeam * shutter * mix(.24, .02, sqrt(vFar)));
         }`, { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
     scene.add(beam);
 
-    const cable = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: '#1b0710' }));
+    const cable = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: '#0c0c0d' }));
     scene.add(cable);
 
     const inverse = new THREE.Matrix4();
@@ -272,7 +240,9 @@ export function createRoom(outlines) {
         group.matrixWorldNeedsUpdate = true;
         uniforms.uHalf.value.set(side, half);
         uniforms.uAspect.value = aspect;
-        uniforms.uCeiling.value = height > width ? CEILING * 1.7 : CEILING;
+        const tall = height > width;
+        uniforms.uCeiling.value = tall ? CEILING * 1.7 : CEILING;
+        uniforms.uNameBox.value.set(...(tall ? [0.72, 0.5, 0.2] : [0.68, 0.5, 0.2]));
         uniforms.uFloor.value = -Math.max(FLOOR, half + 0.03);
         uniforms.uEye.value.set(0, 0, depth).applyMatrix4(inverse.copy(group.matrix).invert());
 
@@ -287,11 +257,10 @@ export function createRoom(outlines) {
         cable.position.set(0, height / 2 - lamp.y + length / 2, -lamp.size * 0.35);
     }
 
-    function show({ a, b, t, glow, beam: power, seats }) {
+    function show({ a, b, t, glow, beam: power, name }) {
         const theme = (slot, slide) => {
-            uniforms[`uPaint${slot}`].value.copy(raw(THEMES[slide.room].paint));
-            uniforms[`uShade${slot}`].value.copy(raw(THEMES[slide.room].shade));
-            uniforms[`uBack${slot}`].value.copy(raw(slide.back ?? '#1b0710'));
+            uniforms[`uPaint${slot}`].value.copy(slide.light ?? NEUTRAL);
+            uniforms[`uBack${slot}`].value.copy(slide.back ?? SHADE);
             uniforms[`uSlide${slot}`].value = slide.texture ?? blank;
             const ratio = (slide.aspect ?? uniforms.uAspect.value) / uniforms.uAspect.value;
             uniforms[`uFit${slot}`].value.set(Math.max(1, 1 / ratio), Math.max(1, ratio), slide.lod ?? 0, 0);
@@ -301,7 +270,7 @@ export function createRoom(outlines) {
         uniforms.uT.value = t;
         uniforms.uGlow.value = glow;
         uniforms.uBeam.value = power;
-        uniforms.uSeats.value = seats;
+        uniforms.uNameLit.value = name;
     }
 
     return { scene, pose, show };

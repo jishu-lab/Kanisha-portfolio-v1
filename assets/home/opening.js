@@ -23,23 +23,15 @@ export function paintOpening({ section, wordmark, portrait, width, height, ratio
         const { a, b, c, d, e, f } = letter.getScreenCTM();
         const path = new Path2D(document.querySelector(use.getAttribute('href')).getAttribute('d'));
         context.setTransform(a * ratio, b * ratio, c * ratio, d * ratio, e * ratio, (f - top) * ratio);
-        const halo = letter.closest('.halo');
-        if (halo) {
-            context.strokeStyle = getComputedStyle(halo).stroke;
-            context.lineWidth = 64;
-            context.lineJoin = 'round';
-            context.stroke(path);
-        } else {
-            context.fillStyle = fill;
-            context.fill(path);
-        }
+        context.fillStyle = fill;
+        context.fill(path);
     }
 
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
     for (const role of section.querySelectorAll('.roles a')) {
         const font = getComputedStyle(role);
         const parent = role.offsetParent.getBoundingClientRect();
-        context.font = `${font.fontWeight} semi-condensed ${font.fontSize} ${font.fontFamily}`;
+        context.font = `${font.fontWeight} ${font.fontSize} ${font.fontFamily}`;
         context.letterSpacing = font.letterSpacing;
         context.fillStyle = font.color;
         const { fontBoundingBoxAscent: up, fontBoundingBoxDescent: down } = context.measureText(role.textContent);

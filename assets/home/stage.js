@@ -5,7 +5,7 @@ import { GLYPH, MORPH_GLSL, parsePath } from './outline.js';
 import { OCEAN_FRAGMENT } from './ocean.js';
 
 export const SLICES = 26;
-const DEPTH = 0.3;
+const DEPTH = 0.24;
 const FOV = 24;
 
 function buildGeometry(d) {
@@ -20,14 +20,14 @@ function buildGeometry(d) {
         if (type === 'C') shape.bezierCurveTo(X(p[0]), Y(p[1]), X(p[2]), Y(p[3]), X(p[4]), Y(p[5]));
     }
 
-    const bevel = 0.035;
+    const bevel = 0.012;
     let geometry = new THREE.ExtrudeGeometry(shape, {
         depth: DEPTH - bevel * 2,
         curveSegments: 7,
         bevelThickness: bevel,
         bevelSize: bevel,
         bevelOffset: -bevel,
-        bevelSegments: 5,
+        bevelSegments: 4,
     });
     geometry.translate(0, 0, bevel - DEPTH / 2);
     geometry.deleteAttribute('uv');
@@ -142,12 +142,12 @@ function buildEnvironment(renderer) {
         mesh.position.set(...position);
         room.add(mesh);
     };
-    panel('#7a3a55', 0.3, [20, 20, 20], [0, 0, 0]);
-    panel('#ffffff', 8, [7, 0.2, 5], [-1, 8, 3]);
-    panel('#ffffff', 6, [0.2, 9, 2.2], [-8, 1, 4]);
-    panel('#ffd9ef', 5, [0.2, 6, 1.2], [8, 2, 3]);
-    panel('#ffffff', 2.4, [6, 1.2, 0.2], [2, 4.5, 9]);
-    panel('#7a2a45', 0.5, [16, 0.2, 16], [0, -8, 0]);
+    panel('#8a8c90', 0.3, [20, 20, 20], [0, 0, 0]);
+    panel('#ffffff', 7, [9, 0.2, 6], [-1, 8, 3]);
+    panel('#ffffff', 5, [0.2, 9, 5], [-8, 1, 3]);
+    panel('#eef2f6', 3.5, [0.2, 7, 3], [8, 1, 1]);
+    panel('#ffffff', 1, [8, 2, 0.2], [2, 5.5, 9]);
+    panel('#3a3a3c', 0.5, [16, 0.2, 16], [0, -8, 0]);
     const pmrem = new THREE.PMREMGenerator(renderer);
     const { texture } = pmrem.fromScene(room, 0.02);
     pmrem.dispose();
@@ -180,14 +180,14 @@ export function createStage(canvas, d) {
         uHeight: { value: 1 },
         uClay: { value: 0 },
         uFinal: { value: 0 },
-        uAbove: { value: linear('#e3170a') },
-        uBelow: { value: linear('#e3170a') },
+        uAbove: { value: linear('#070707') },
+        uBelow: { value: linear('#070707') },
         uPasses: { value: new THREE.Vector2() },
-        uCut: { value: linear('#e3170a') },
-        uLine: { value: linear('#00210e') },
+        uCut: { value: linear('#4b4b4d') },
+        uLine: { value: linear('#141414') },
     };
 
-    const material = new THREE.MeshPhysicalMaterial({ roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.06, side: THREE.DoubleSide });
+    const material = new THREE.MeshPhysicalMaterial({ roughness: 0.5, specularIntensity: 0.6, clearcoat: 0.2, clearcoatRoughness: 0.45, side: THREE.DoubleSide });
     material.onBeforeCompile = (shader) => {
         Object.assign(shader.uniforms, uniforms);
         shader.vertexShader = shader.vertexShader

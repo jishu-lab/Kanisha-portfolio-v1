@@ -29,6 +29,8 @@ One 3D K runs through the whole page and scroll drives it. Nothing loops on its 
 - `assets/home/scene.js` is the choreography. Every move is placed on one timeline measured in scroll pixels.
 - `assets/home/stage.js` is the WebGL letter and `ocean.js` the scene behind it.
 - `public/images` holds the web versions of the photos in `assets/images`. `kanisha.webp` and `kanisha-sea.webp` are the cutout, the second graded for the ocean. In the VFX scene they sit exactly over `kanisha-rooftop.webp`, using the percentages on `.shot-key` in `assets/app.css`. A new photo and cutout need new percentages.
+- Colours and type are the `@theme` tokens at the top of `assets/app.css`: paper, ink, grey and one red accent, set in Instrument Sans. The cinema takes its light from the average colour of the picture on screen. The green in the VFX scene is `--color-screen`; it stays green because that is what it is.
+- `templates/home/_glyphs.html.twig` holds the letter outlines behind the name, the 3D K and the lettering on the cinema floor. If they change, update `advance` in `_wordmark.html.twig`, `ADVANCE` in `scene.js` and `GLYPH` in `outline.js`.
 - The contact address and social links are set in `src/Portfolio/Contact.php`.
 - `_projects.html.twig` is the projects section and `assets/home/room.js` the cinema it plays in. `reel.js` handles the slides, buttons, dragging and video.
 - Projects live in `src/Portfolio/Projects.php`, with every field explained there. The section grows with the list, and each project gets a page at `/projects/{slug}`. Keep images around 2000px wide and videos short and compressed, since they load with the page.

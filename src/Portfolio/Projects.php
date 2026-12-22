@@ -12,7 +12,6 @@ namespace App\Portfolio;
  *   title    project name
  *   role     what Kanisha did on it, in a few words
  *   craft    how its pictures arrive on the page: design, video or vfx
- *   room     colour of the cinema and the page: pink, yellow, cobalt, green or red
  *   image    main picture, a path inside public/, any shape
  *   video    optional .mp4 inside public/; plays muted in the cinema, with controls on the page
  *   client, year, tools   short facts; null hides one
@@ -38,8 +37,7 @@ final class Projects
                 'title' => 'Project one',
                 'role' => 'Graphic design',
                 'craft' => 'design',
-                'room' => 'yellow',
-                'image' => 'images/projects/placeholder-1.svg',
+                'image' => 'images/projects/stand-in-1.webp',
                 'video' => null,
                 'client' => 'Client name',
                 'year' => 'Year',
@@ -49,9 +47,9 @@ final class Projects
                 'result' => self::RESULT,
                 'url' => null,
                 'gallery' => [
-                    ['image' => 'images/projects/placeholder-1-a.svg', 'layout' => 'left', 'caption' => 'What this shows and why it matters'],
-                    ['image' => 'images/projects/placeholder-1-b.svg', 'layout' => 'right', 'caption' => 'A detail worth stopping at'],
-                    ['image' => 'images/projects/placeholder-1.svg', 'layout' => 'full', 'caption' => null],
+                    ['image' => 'images/projects/stand-in-1-a.webp', 'layout' => 'left', 'caption' => 'What this shows and why it matters'],
+                    ['image' => 'images/projects/stand-in-1-b.webp', 'layout' => 'right', 'caption' => 'A detail worth stopping at'],
+                    ['image' => 'images/projects/stand-in-1.webp', 'layout' => 'full', 'caption' => null],
                 ],
             ],
             [
@@ -59,8 +57,7 @@ final class Projects
                 'title' => 'Project two',
                 'role' => 'Video editing',
                 'craft' => 'video',
-                'room' => 'cobalt',
-                'image' => 'images/projects/placeholder-2.svg',
+                'image' => 'images/projects/stand-in-2.webp',
                 'video' => null,
                 'client' => 'Client name',
                 'year' => 'Year',
@@ -70,9 +67,9 @@ final class Projects
                 'result' => self::RESULT,
                 'url' => null,
                 'gallery' => [
-                    ['image' => 'images/projects/placeholder-2-a.svg', 'layout' => 'left', 'caption' => 'What this shows and why it matters'],
-                    ['image' => 'images/projects/placeholder-2-b.svg', 'layout' => 'right', 'caption' => 'A detail worth stopping at'],
-                    ['image' => 'images/projects/placeholder-2.svg', 'layout' => 'full', 'caption' => null],
+                    ['image' => 'images/projects/stand-in-2-a.webp', 'layout' => 'left', 'caption' => 'What this shows and why it matters'],
+                    ['image' => 'images/projects/stand-in-2-b.webp', 'layout' => 'right', 'caption' => 'A detail worth stopping at'],
+                    ['image' => 'images/projects/stand-in-2.webp', 'layout' => 'full', 'caption' => null],
                 ],
             ],
             [
@@ -80,8 +77,7 @@ final class Projects
                 'title' => 'Project three',
                 'role' => 'Graphic design',
                 'craft' => 'design',
-                'room' => 'green',
-                'image' => 'images/projects/placeholder-3.svg',
+                'image' => 'images/projects/stand-in-3.webp',
                 'video' => null,
                 'client' => 'Client name',
                 'year' => 'Year',
@@ -91,9 +87,9 @@ final class Projects
                 'result' => self::RESULT,
                 'url' => null,
                 'gallery' => [
-                    ['image' => 'images/projects/placeholder-3-a.svg', 'layout' => 'left', 'caption' => 'What this shows and why it matters'],
-                    ['image' => 'images/projects/placeholder-3-b.svg', 'layout' => 'right', 'caption' => 'A detail worth stopping at'],
-                    ['image' => 'images/projects/placeholder-3.svg', 'layout' => 'full', 'caption' => null],
+                    ['image' => 'images/projects/stand-in-3-a.webp', 'layout' => 'left', 'caption' => 'What this shows and why it matters'],
+                    ['image' => 'images/projects/stand-in-3-b.webp', 'layout' => 'right', 'caption' => 'A detail worth stopping at'],
+                    ['image' => 'images/projects/stand-in-3.webp', 'layout' => 'full', 'caption' => null],
                 ],
             ],
             [
@@ -101,8 +97,7 @@ final class Projects
                 'title' => 'Project four',
                 'role' => 'VFX',
                 'craft' => 'vfx',
-                'room' => 'pink',
-                'image' => 'images/projects/placeholder-4.svg',
+                'image' => 'images/projects/stand-in-4.webp',
                 'video' => null,
                 'client' => 'Client name',
                 'year' => 'Year',
@@ -112,9 +107,9 @@ final class Projects
                 'result' => self::RESULT,
                 'url' => null,
                 'gallery' => [
-                    ['image' => 'images/projects/placeholder-4-a.svg', 'layout' => 'left', 'caption' => 'What this shows and why it matters'],
-                    ['image' => 'images/projects/placeholder-4-b.svg', 'layout' => 'right', 'caption' => 'A detail worth stopping at'],
-                    ['before' => 'images/projects/placeholder-4-before.svg', 'image' => 'images/projects/placeholder-4.svg', 'layout' => 'full', 'caption' => 'Drag to compare the raw shot with the finished one'],
+                    ['image' => 'images/projects/stand-in-4-a.webp', 'layout' => 'left', 'caption' => 'What this shows and why it matters'],
+                    ['image' => 'images/projects/stand-in-4-b.webp', 'layout' => 'right', 'caption' => 'A detail worth stopping at'],
+                    ['before' => 'images/projects/stand-in-4-before.webp', 'image' => 'images/projects/stand-in-4.webp', 'layout' => 'full', 'caption' => 'Drag to compare the raw shot with the finished one'],
                 ],
             ],
             [
@@ -122,8 +117,7 @@ final class Projects
                 'title' => 'Project five',
                 'role' => 'Video editing',
                 'craft' => 'video',
-                'room' => 'red',
-                'image' => 'images/projects/placeholder-5.svg',
+                'image' => 'images/projects/stand-in-5.webp',
                 'video' => null,
                 'client' => 'Client name',
                 'year' => 'Year',
@@ -133,9 +127,9 @@ final class Projects
                 'result' => self::RESULT,
                 'url' => null,
                 'gallery' => [
-                    ['image' => 'images/projects/placeholder-5-a.svg', 'layout' => 'left', 'caption' => 'What this shows and why it matters'],
-                    ['image' => 'images/projects/placeholder-5-b.svg', 'layout' => 'right', 'caption' => 'A detail worth stopping at'],
-                    ['image' => 'images/projects/placeholder-5.svg', 'layout' => 'full', 'caption' => null],
+                    ['image' => 'images/projects/stand-in-5-a.webp', 'layout' => 'left', 'caption' => 'What this shows and why it matters'],
+                    ['image' => 'images/projects/stand-in-5-b.webp', 'layout' => 'right', 'caption' => 'A detail worth stopping at'],
+                    ['image' => 'images/projects/stand-in-5.webp', 'layout' => 'full', 'caption' => null],
                 ],
             ],
         ];

@@ -1,104 +1,67 @@
 {#
     The poster wall. Every poster is a 3:4 tile, so any of them can be replaced with
-    <img src="..." alt="..."> once there is real work to show. Keep poster-edit: the
-    scroll sequence draws the K inside it.
+    <img class="poster" src="..." alt=""> once there is real work to show. Keep poster-edit:
+    the scroll sequence draws the K inside it.
 #}
 <div class="wall" aria-hidden="true">
-    <svg width="0" height="0" class="absolute">
-        <defs>
-            <g id="glasses" transform="translate(150 193) rotate(-2)">
-                <path fill="#e3170a" fill-rule="evenodd" d="M-138-52C-100-62-44-60-20-50C-10-45 10-45 20-50C44-60 100-62 138-52L134-30C130 6 122 34 108 48C88 60 48 60 32 48C20 36 14 4 8-14C4-22-4-22-8-14C-14 4-20 36-32 48C-48 60-88 60-108 48C-122 34-130 6-134-30ZM-112-34C-112-6-106 20-94 32C-80 40-56 40-46 32C-36 20-30-8-30-32C-48-42-92-42-112-34ZM112-34C92-42 48-42 30-32C30-8 36 20 46 32C56 40 80 40 94 32C106 20 112-6 112-34Z"/>
-                <path fill="#ffd21f" fill-opacity=".55" style="mix-blend-mode:multiply" d="M-112-34C-112-6-106 20-94 32C-80 40-56 40-46 32C-36 20-30-8-30-32C-48-42-92-42-112-34ZM112-34C92-42 48-42 30-32C30-8 36 20 46 32C56 40 80 40 94 32C106 20 112-6 112-34Z"/>
-            </g>
-        </defs>
-    </svg>
     <div class="wall-col" data-col="-2">
-        <svg class="poster" viewBox="0 0 300 400">
-            <rect width="300" height="400" fill="#ffd21f"/>
-            {% for i in 0..6 %}
-                <use href="#g-i" fill="{{ i % 2 ? '#ff5fb0' : '#e3170a' }}" transform="translate(150 200) rotate({{ i * 360 / 7 }}) scale(.25) translate(-190 -90)"/>
-            {% endfor %}
-            <circle cx="150" cy="200" r="26" fill="#1b0710"/>
-        </svg>
+        <img class="poster" src="{{ asset('images/projects/stand-in-5-b.webp') }}" alt="">
     </div>
 
     <div class="wall-col" data-col="-1">
         <svg class="poster wide-only" viewBox="0 0 300 400">
             <image href="{{ asset('images/kanisha-halftone.webp') }}" width="300" height="400"/>
-            <use href="#glasses"/>
         </svg>
-        <svg class="poster tall-only" viewBox="0 0 300 400">
-            <rect width="300" height="400" fill="#f6f4ff"/>
-            {% for ink in ['#ffd21f', '#ff5fb0', '#2b2bff'] %}
-                <use href="#g-h" fill="{{ ink }}" style="mix-blend-mode:multiply" transform="translate({{ 26 + loop.index0 * 26 }} {{ 330 + loop.index0 * 24 }}) scale(.36 .4)"/>
-            {% endfor %}
-        </svg>
+        <img class="poster tall-only" src="{{ asset('images/projects/stand-in-3-b.webp') }}" alt="">
         <svg class="poster" viewBox="0 0 300 400">
-            <rect width="300" height="400" fill="#00c853"/>
-            {% for row in 0..4 %}
-                {% for col in 0..3 %}
-                    {% set turned = (row + col) % 2 %}
-                    <use href="#g-s" fill="{{ turned ? '#fff' : '#00351a' }}" transform="translate({{ 38 + col * 75 }} {{ 40 + row * 80 }}) rotate({{ turned * 180 }}) scale(.13) translate(-291 267)"/>
-                {% endfor %}
+            <rect width="300" height="400" fill="#141414"/>
+            {% for i in 0..10 %}
+                <rect x="28" y="{{ 28 + i * 32 }}" width="244" height="{{ 1.5 + i * 2.1 }}" fill="#f0f0ee"/>
             {% endfor %}
         </svg>
     </div>
 
     <div class="wall-col" data-col="0">
         <svg class="poster" viewBox="0 0 300 400">
-            <rect width="300" height="400" fill="#e3170a"/>
-            {% for i in 0..6 %}
-                <use href="#g-o" fill="{{ cycle(['#ffa6d6', '#1b0710', '#ffd21f'], i) }}" transform="translate(150 200) rotate({{ i * 14 }}) scale({{ 0.78 - i * 0.11 }}) translate(-331 260)"/>
+            <rect width="300" height="400" fill="#c9c9c5"/>
+            {% for row in 0..3 %}
+                {% for col in 0..2 %}
+                    <path fill="{{ (row * 3 + col) % 4 == 1 ? '#f0f0ee' : '#141414' }}" transform="translate({{ 50 + col * 100 }} {{ 50 + row * 100 }}) rotate({{ ((row * 2 + col * 3) % 4) * 90 }})" d="M-50-50H50A100 100 0 0 1-50 50Z"/>
+                {% endfor %}
             {% endfor %}
         </svg>
         <svg class="poster poster-edit" viewBox="0 0 300 400">
-            <rect width="300" height="400" fill="#2b2bff"/>
-            <circle class="edit-flood" cx="150" cy="200" r="0" fill="#ffa6d6"/>
+            <rect width="300" height="400" fill="#f0f0ee"/>
+            <circle class="edit-flood" cx="150" cy="200" r="0" fill="#b0141e"/>
             <g class="edit-k">
-                <path class="edit-fill" fill="#ffa6d6"/>
-                <path class="edit-line" fill="none" stroke="#ffa6d6" stroke-width="4"/>
-                <g class="edit-handles" stroke="#ffd21f" stroke-width="2.5" fill="#ffd21f"></g>
-                <g class="edit-points" fill="#fff"></g>
-                <path class="edit-cursor" d="M0 0V62L17 47L29 74L42 68L30 42L52 40Z" fill="#fff" stroke="#1b0710" stroke-width="4" stroke-linejoin="round"/>
+                <path class="edit-guides" d="M-240-720H4000M-240 0H4000M60-4000V200M194-4000V200" stroke="#b7b7b3" stroke-width="2" opacity="0"/>
+                <path class="edit-fill" fill="#070707"/>
+                <path class="edit-line" fill="none" stroke="#070707" stroke-width="3"/>
+                <g class="edit-handles" stroke="#b0141e" stroke-width="2" fill="#b0141e"></g>
+                <g class="edit-points" fill="#fff" stroke="#b0141e" stroke-width="2.5"></g>
+                <path class="edit-cursor" d="M0 0V62L17 47L29 74L42 68L30 42L52 40Z" fill="#141414" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>
             </g>
         </svg>
         <svg class="poster tall-only" viewBox="0 0 300 400">
             <image href="{{ asset('images/kanisha-halftone.webp') }}" width="300" height="400"/>
-            <use href="#glasses"/>
         </svg>
-        <svg class="poster wide-only" viewBox="0 0 300 400">
-            <rect width="300" height="400" fill="#f6f4ff"/>
-            {% for ink in ['#ffd21f', '#ff5fb0', '#2b2bff'] %}
-                <use href="#g-h" fill="{{ ink }}" style="mix-blend-mode:multiply" transform="translate({{ 26 + loop.index0 * 26 }} {{ 330 + loop.index0 * 24 }}) scale(.36 .4)"/>
-            {% endfor %}
-        </svg>
+        <img class="poster wide-only" src="{{ asset('images/projects/stand-in-3-b.webp') }}" alt="">
     </div>
 
     <div class="wall-col" data-col="1">
+        <img class="poster" src="{{ asset('images/projects/stand-in-2-b.webp') }}" alt="">
         <svg class="poster" viewBox="0 0 300 400">
-            <rect width="300" height="400" fill="#ffa6d6"/>
-            {% for i in 0..8 %}
-                <clipPath id="strip-{{ i }}"><rect x="-300" y="{{ 60 + i * 32 }}" width="900" height="32.6"/></clipPath>
-                <g transform="translate({{ [0, 26, -18, 40, -34, 14, -46, 30, 0][i] }} 0)">
-                    <g clip-path="url(#strip-{{ i }})"><use href="#g-A" fill="#2b2bff" transform="translate(12 340) scale(.4)"/></g>
-                </g>
-            {% endfor %}
-        </svg>
-        <svg class="poster" viewBox="0 0 300 400">
-            <rect width="300" height="400" fill="#ffd21f"/>
-            <circle cx="196" cy="116" r="84" fill="#e3170a"/>
-            <svg y="190" width="300" height="210" viewBox="0 190 300 210">
-                <use href="#g-i" fill="#1b0710" transform="translate(34 384) scale(.52)"/>
-                <rect y="190" width="300" height="0"/>
-            </svg>
+            <rect width="300" height="400" fill="#dcdcd9"/>
+            <circle cx="214" cy="262" r="168" fill="#141414"/>
+            <circle cx="92" cy="92" r="34" fill="#141414"/>
         </svg>
     </div>
 
     <div class="wall-col" data-col="2">
         <svg class="poster" viewBox="0 0 300 400">
-            <rect width="300" height="400" fill="#f6f4ff"/>
-            {% for i in 0..4 %}
-                <use href="#g-n" fill="{{ cycle(['#e3170a', '#2b2bff', '#ffd21f', '#1b0710', '#00c853'], i) }}" transform="translate({{ 14 + i * 9 }} {{ 392 - i * 62 }}) scale({{ 0.4 - i * 0.03 }})"/>
+            <rect width="300" height="400" fill="#2b2b2c"/>
+            {% for i in 0..13 %}
+                <circle cx="150" cy="400" r="{{ 30 + i * 27 }}" fill="none" stroke="#f0f0ee" stroke-width="1.5"/>
             {% endfor %}
         </svg>
     </div>

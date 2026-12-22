@@ -1,6 +1,6 @@
 import gsap from 'gsap';
 import * as THREE from 'three';
-import { THEMES } from './room.js';
+import { lightFrom } from './room.js';
 
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
 
@@ -17,8 +17,8 @@ export function createReel(section, { stage, go, open, changed }) {
     let width = 1;
     let moved = false;
 
-    const opening = { room: 'opening', back: '#ffa6d6' };
-    const projects = items.map((item) => ({ room: item.dataset.room in THEMES ? item.dataset.room : 'pink' }));
+    const opening = {};
+    const projects = items.map(() => ({}));
     const deck = [opening, ...projects];
 
     const loaded = stage ? items.map((item, i) => load(item.querySelector('.reel-media'), projects[i])) : [];
@@ -33,6 +33,7 @@ export function createReel(section, { stage, go, open, changed }) {
             slide.still = slide.texture = texture;
             slide.aspect = image.naturalWidth / image.naturalHeight;
             slide.pixels = image.naturalWidth;
+            slide.light = lightFrom(image);
             changed();
             done();
         }, undefined, done));
@@ -73,13 +74,6 @@ export function createReel(section, { stage, go, open, changed }) {
         const mix = clamp(t, 0, 1);
         const aspect = (deck[a].aspect ?? 16 / 9) ** (1 - mix) * (deck[a + 1].aspect ?? 16 / 9) ** mix;
         return { a: deck[a], b: deck[a + 1], t, aspect };
-    }
-
-    const from = new THREE.Color();
-    const to = new THREE.Color();
-    function letterColor(slide) {
-        const { a, b, t } = slides(slide);
-        return from.set(THEMES[a.room].letter).lerp(to.set(THEMES[b.room].letter), clamp(t, 0, 1));
     }
 
     function update(slide) {
@@ -141,7 +135,6 @@ export function createReel(section, { stage, go, open, changed }) {
         count,
         layout,
         slides,
-        letterColor,
         update,
         step,
         film: (texture, aspect) => Object.assign(opening, { texture, aspect }),

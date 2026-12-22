@@ -13,7 +13,7 @@
     "vite-plugin-symfony": "^8.2.4"
   },
   "dependencies": {
-    "@fontsource-variable/anek-latin": "^5.3.1",
+    "@fontsource-variable/instrument-sans": "^5.3.1",
     "gsap": "^3.15.1",
     "three": "^0.188.0"
   }

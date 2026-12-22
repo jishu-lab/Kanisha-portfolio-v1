@@ -1,45 +1,15 @@
-{#
-    The name as artwork, in a landscape and a portrait lockup.
-    `hero` sets the K as an oversized initial for the opening screen, and backs the other
-    letters with a halo in the page colour so they stay readable over the portrait.
-#}
-{% set advance = {K: 787, a: 654, n: 716, i: 366, s: 593, h: 710, A: 698, r: 579, o: 656} %}
-{% set lockups = hero|default(false) ? {
-    wide: {box: '-70 -1745 5710 2480', rows: [
-        {text: 'K', x: 0, y: 0, scale: 2.6},
-        {text: 'anisha', x: 1930, y: 0, scale: 1},
-        {text: 'Arora', x: 2454, y: 725, scale: 1},
-    ]},
-    tall: {box: '-40 -2485 3260 3950', rows: [
-        {text: 'K', x: 30, y: 30, scale: 1.75},
-        {text: 'anisha', x: 0, y: 720, scale: 0.86},
-        {text: 'Arora', x: 0, y: 1450, scale: 1},
-    ]},
-} : {
-    wide: {box: '-30 -745 4500 1480', rows: [
-        {text: 'Kanisha', x: 0, y: 0, scale: 1},
-        {text: 'Arora', x: 1298, y: 725, scale: 1},
-    ]},
-    tall: {box: '-40 -990 3230 2830', rows: [
-        {text: 'Kan', x: 0, y: 0, scale: 1.47},
-        {text: 'isha', x: 0, y: 1060, scale: 1.37},
-        {text: 'Arora', x: 0, y: 1790, scale: 1},
-    ]},
-} %}
-{% for name, lockup in lockups %}
-    <svg class="wordmark wordmark-{{ name }}" viewBox="{{ lockup.box }}" fill="currentColor" aria-hidden="true">
-        {% for layer in hero|default(false) ? ['halo', 'face'] : ['face'] %}
-            {% for row in lockup.rows|filter(row => layer == 'face' or row.text != 'K') %}
-                {% set x = 0 %}
-                <g class="{{ layer }}" transform="translate({{ row.x }} {{ row.y }}) scale({{ row.scale }})">
-                    {% for letter in row.text|split('') %}
-                        <g transform="translate({{ x }} 0)">
-                            <g class="letter"><use href="#g-{{ letter }}"{{ letter == 'K' ? ' data-slot' }}/></g>
-                        </g>
-                        {% set x = x + advance[letter] - 6 %}
-                    {% endfor %}
+{# The name as artwork: flush left on the opening screen, stepped in the contact section. #}
+{% set advance = {K: 660, a: 539, n: 592, i: 240, s: 474, h: 592, A: 712, r: 370, o: 577} %}
+<svg class="wordmark" viewBox="58 -738 3566 1610" fill="currentColor" aria-hidden="true">
+    {% for row in [{text: 'Kanisha', x: 0, y: 0}, {text: 'Arora', x: stepped|default(false) ? 1068 : 33, y: 862}] %}
+        {% set x = 0 %}
+        <g transform="translate({{ row.x }} {{ row.y }})">
+            {% for letter in row.text|split('') %}
+                <g transform="translate({{ x }} 0)">
+                    <g class="letter"><use href="#g-{{ letter }}"{{ letter == 'K' ? ' data-slot' }}/></g>
                 </g>
+                {% set x = x + advance[letter] %}
             {% endfor %}
-        {% endfor %}
-    </svg>
-{% endfor %}
+        </g>
+    {% endfor %}
+</svg>

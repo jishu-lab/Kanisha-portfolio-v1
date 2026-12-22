@@ -12,20 +12,20 @@
     <main>
         <section id="top" class="act act-top">
             <div class="pin pin-back">
-                <div class="lockup">
-                    <h1 class="sr-only">Kanisha Arora</h1>
-                    <div class="portrait">
-                        <div class="portrait-drop">
-                            <img src="{{ asset('images/kanisha.webp') }}" width="1691" height="1728" fetchpriority="high"
-                                 alt="Kanisha in square black glasses and a red jumper, resting her chin on her hand">
-                        </div>
+                <h1 class="sr-only">Kanisha Arora</h1>
+                <div class="portrait">
+                    <div class="portrait-drop">
+                        <img src="{{ asset('images/kanisha.webp') }}" width="1691" height="1728" fetchpriority="high"
+                             alt="Kanisha in square black glasses and a red jumper, resting her chin on her hand">
                     </div>
-                    {{ include('home/_wordmark.html.twig', {hero: true}) }}
-                    <p class="lockup-note roles">
+                </div>
+                <div class="lockup">
+                    <p class="roles">
                         <a href="#design">Graphic designer</a>
                         <a href="#video">Video editor</a>
                         <a href="#vfx">VFX editor</a>
                     </p>
+                    {{ include('home/_wordmark.html.twig') }}
                 </div>
             </div>
         </section>
@@ -91,7 +91,7 @@
                 </p>
             </div>
             <div class="lockup">
-                {{ include('home/_wordmark.html.twig') }}
+                {{ include('home/_wordmark.html.twig', {stepped: true}) }}
                 <p class="lockup-note">Graphic design,<br>video and VFX</p>
             </div>
         </section>

@@ -5,21 +5,23 @@ import { createReel } from './reel.js';
 import { createRoom } from './room.js';
 import { GLYPH, morphPoint, parsePath } from './outline.js';
 
-const COLORS = { pink: '#ffa6d6', red: '#e3170a', cobalt: '#2b2bff' };
+const COLORS = { ink: '#070707', silver: '#c9c8c5', cut: '#4b4b4d' };
 const ACTS = ['top', 'projects', 'design', 'video', 'vfx', 'contact'];
-const ADVANCE = { K: 787, a: 654, n: 716, i: 366, s: 593, h: 710, A: 698, r: 579, o: 656 };
+const ADVANCE = {K: 660, a: 539, n: 592, i: 240, s: 474, h: 592, A: 712, r: 370, o: 577};
 const BAR = {
-    top: ['#5c0a12', '#ffa6d6'],
-    projects: ['#1b0710', '#ffa6d6'],
-    design: ['#ffffff', '#1a1ad6'],
-    video: ['#14106b', '#ffd21f'],
-    vfx: ['#00210e', '#3ff08a'],
-    contact: ['#fff3f9', '#b80d06'],
+    top: ['transparent', '#141414'],
+    projects: ['transparent', '#f0f0ee'],
+    // Posters and photographs pass under the menu in these two, so it gets a ground of its own.
+    design: ['#f0f0ee', '#141414'],
+    vfx: ['#f0f0ee', '#141414'],
+    video: ['transparent', '#f0f0ee'],
+    contact: ['transparent', '#141414'],
 };
 const TURN = Math.PI * 2;
 // When the first project slides in after the room has settled, and the distance between projects.
 const FIRST_SLIDE = 0.35;
 const PER_SLIDE = 0.9;
+const SWING = 0.4;
 const FRAME_KEEP = [-2, -1, null, null, 0, null, null, 1, 2];
 
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -31,11 +33,34 @@ const LETTER = {
     depth: 1, flat: 0, arm: 0, leg: 0, twist: 0, blast: 0, show: 1, follow: 1, dock: 0,
 };
 const PLATE = { clay: 0, final: 0, key: 0, push: 0, waterline: 0 };
-// The screening room: how far the camera has pulled back, which slide is up, and who has sat down.
-const ROOM = { on: 0, p: 0, slide: 0, glow: 0.7, beam: 0, seats: 0 };
+// The screening room: how far the camera has pulled back, which slide is up, and how much of the floor lettering is lit.
+const ROOM = { on: 0, p: 0, slide: 0, glow: 0.7, beam: 0, name: 0 };
 const EDIT = { points: 0, handles: 0, cursor: 0 };
 
+const forgetHash = () => history.replaceState(null, '', location.pathname + location.search);
+
+// Which project to land on, if any. Only a real return from a project page counts: a refresh, or an
+// old address with a project still on the end of it, starts at the opening like any other visit.
+function returningFrom() {
+    const [{ type } = {}] = performance.getEntriesByType('navigation');
+    if (type === 'reload') {
+        // The browser would otherwise put the page back where it was scrolled to.
+        history.scrollRestoration = 'manual';
+        forgetHash();
+        window.scrollTo({ top: 0, behavior: 'instant' });
+        addEventListener('load', () => setTimeout(() => { history.scrollRestoration = 'auto'; }), { once: true });
+        return null;
+    }
+    if (!location.hash.startsWith('#work-')) return null;
+    const work = location.hash.slice(1);
+    const { origin, pathname } = document.referrer ? new URL(document.referrer) : {};
+    const returned = type === 'back_forward' || (origin === location.origin && pathname.startsWith('/projects/'));
+    forgetHash();
+    return returned ? work : null;
+}
+
 export function start() {
+    const returning = returningFrom();
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const outline = $('#g-K').getAttribute('d');
     const sections = Object.fromEntries(ACTS.map((id) => [id, document.getElementById(id)]));
@@ -70,11 +95,11 @@ export function start() {
     });
     const cinema = stage && createRoom(Object.fromEntries(
         Object.entries(ADVANCE).map(([char, advance]) => [char, { d: $(`#g-${char}`).getAttribute('d'), advance }]),
-    ));
+    ), stage.renderer.capabilities.getMaxAnisotropy());
     if (stage) {
         // Compile the room now, for the same reason as the ocean.
         cinema.pose({ p: 0, aspect: 1, look: { y: 32, width: 64, eyeline: 32 }, width: 64, height: 64, depth: stage.camera.position.z, top: 0, lamp: { y: 0, size: 10 } });
-        cinema.show({ ...reel.slides(0), glow: 1, beam: 1, seats: 1 });
+        cinema.show({ ...reel.slides(0), glow: 1, beam: 1, name: 1 });
         stage.renderRoom(cinema, 0, 64);
     }
 
@@ -86,8 +111,6 @@ export function start() {
     let timeline = null;
     let scroll = window.scrollY;
     let dirty = true;
-
-    const visible = (selector, root) => $$(selector, root).find((el) => el.getClientRects().length > 0);
 
     // Position of an element once its act is pinned (or, for contact, fully scrolled to).
     function settle(el, act) {
@@ -116,11 +139,11 @@ export function start() {
 
         const tall = W / V < 0.8;
         const at = {
-            top: settle(visible('[data-slot]', sections.top), 'top'),
+            top: settle($('[data-slot]', sections.top), 'top'),
             design: tall ? { x: W * 0.4, y: V * 0.36, size: Math.min(V * 0.36, W * 0.52) } : { x: W * 0.61, y: V * 0.54, size: Math.min(V * 0.58, W * 0.32) },
             video: tall ? { x: W * 0.52, y: V * 0.33, size: Math.min(V * 0.36, W * 0.66) } : { x: W * 0.69, y: V * 0.53, size: Math.min(V * 0.68, W * 0.4) },
             vfx: tall ? { x: W * 0.5, y: V * 0.36, size: Math.min(V * 0.42, W * 0.7) } : { x: W * 0.71, y: V * 0.5, size: Math.min(V * 0.7, W * 0.4) },
-            contact: settle(visible('[data-slot]', sections.contact), 'contact'),
+            contact: settle($('[data-slot]', sections.contact), 'contact'),
         };
         // Beside the portrait, which holds the right-hand side of the VFX act.
         at.aside = tall ? { x: W * 0.4, y: V * 0.26, size: Math.min(V * 0.27, W * 0.55) } : { x: W * 0.25, y: V * 0.47, size: Math.min(V * 0.56, W * 0.33) };
@@ -162,17 +185,17 @@ export function start() {
         tl.set(room, { on: 1 }, o + 1);
         if (stage) tl.set('.act-top .lockup', { autoAlpha: 0 }, o + 1);
         to(room, o + 1, p + V * 0.15, { p: 1, ease: 'power2.inOut' });
-        tl.set(k, { x: at.projector.x, y: -at.projector.size, size: at.projector.size, ry: -TURN * 0.5 }, o + 1);
-        to(k, p - V * 0.45, p + V * 0.1, { y: at.projector.y, ease: 'back.out(1.3)' });
-        to(k, p - V * 0.45, p + V * 0.15, { ry: 0, ease: 'power2.out' });
+        tl.set(k, { x: at.projector.x, y: -at.projector.size, size: at.projector.size, ry: -TURN * 0.2 }, o + 1);
+        to(k, p - V * 0.45, p + V * 0.1, { y: at.projector.y, ease: 'power2.out' });
+        to(k, p - V * 0.45, p + V * 0.15, { ry: SWING, ease: 'power2.out' });
         to(room, p + V * 0.1, p + V * 0.22, { beam: 1, glow: 1, ease: 'power2.in' });
-        to(room, p + V * 0.1, p + V * 0.7, { seats: 1 });
+        to(room, p + V * 0.1, p + V * 0.7, { name: 1 });
 
-        // Projects: one turn of the K per change of slide.
+        // Projects: the K swings to its other side with each change of slide.
         for (let i = 0; i < reel.count; i++) {
             const begin = p + V * (FIRST_SLIDE + i * PER_SLIDE);
             to(room, begin, begin + V * 0.38, { slide: i + 1, ease: 'power2.inOut' });
-            to(k, begin, begin + V * 0.42, { ry: TURN * (i + 1), ease: 'power2.inOut' });
+            to(k, begin, begin + V * 0.5, { ry: i % 2 ? SWING : -SWING, ease: 'sine.inOut' });
         }
 
         // Design: the K comes off its cable, goes flat, shows its points, gets redrawn, becomes a poster.
@@ -184,13 +207,15 @@ export function start() {
         to(room, leave, leave + V * 0.12, { beam: 0, glow: 0.7 });
         if (stage) to('.reel', leave, leave + V * 0.25, { autoAlpha: 0 });
         move(leave, d, at.design);
-        to(k, leave, d - V * 0.06, { ry: TURN * (reel.count + 1), ease: 'power2.inOut' });
+        to(k, leave, d - V * 0.06, { ry: 0, ease: 'power2.inOut' });
         to(k, d - V * 0.4, d, { depth: 0.01, flat: 1, ease: 'power1.in' });
         to(k, d - V * 0.4, d, { follow: 0 });
         tl.set(room, { on: 0 }, d);
         tl.set(k, { show: 0 }, d + V * 0.04);
         tl.set('.edit-k', { autoAlpha: 1 }, d + V * 0.04);
 
+        to('.edit-guides', d + V * 0.05, d + V * 0.3, { opacity: 1 });
+        to('.edit-guides', d + V * 1.45, d + V * 1.6, { opacity: 0 });
         to('.edit-fill', d + V * 0.06, d + V * 0.25, { fillOpacity: 0 });
         to(edit, d + V * 0.08, d + V * 0.5, { points: 1 });
         to(edit, d + V * 0.3, d + V * 0.6, { handles: 1, ease: 'power2.out' });
@@ -202,7 +227,6 @@ export function start() {
         to(edit, d + V * 1.45, d + V * 1.6, { handles: 0 });
         to(edit, d + V * 1.5, d + V * 1.65, { points: 0 });
 
-        tl.set('.edit-fill', { fill: COLORS.red }, d + V * 1.44);
         to('.edit-fill', d + V * 1.5, d + V * 1.62, { fillOpacity: 1 });
         to('.edit-line', d + V * 1.5, d + V * 1.62, { strokeOpacity: 0 });
         to('.edit-flood', d + V * 1.56, d + V * 2.0, { attr: { r: 270 }, ease: 'power2.in' });
@@ -248,7 +272,7 @@ export function start() {
                 });
                 tl.set(frame, { show: 0 }, cut + V * (1.43 + lag));
             } else if (step) {
-                to(frame, cut + V * 1.3, cut + V * 1.62, { x: kept * frameWidth, ease: 'back.inOut(1.4)' });
+                to(frame, cut + V * 1.3, cut + V * 1.62, { x: kept * frameWidth, ease: 'power3.inOut' });
             }
         });
         $$('.blades i').forEach((blade, i) => {
@@ -317,7 +341,7 @@ export function start() {
     function paintArt() {
         if (!stage) return;
         const portrait = $('.portrait img');
-        stage.setArt(paintOpening({ section: sections.top, wordmark: visible('.wordmark', sections.top), portrait, width: W, height: H, ratio: stage.ratio() }));
+        stage.setArt(paintOpening({ section: sections.top, wordmark: $('.wordmark', sections.top), portrait, width: W, height: H, ratio: stage.ratio() }));
         if (!portrait.complete) portrait.addEventListener('load', () => { paintArt(); dirty = true; }, { once: true });
     }
 
@@ -327,7 +351,6 @@ export function start() {
         timeline.revert();
         gsap.set('.wall .poster', { autoAlpha: 1 });
         Object.assign(k, LETTER, { follow: 0, arm: 1, leg: 1 });
-        gsap.set('.edit-fill', { fill: COLORS.red });
         gsap.set('.edit-flood', { attr: { r: 270 } });
         gsap.set('.edit-line', { strokeOpacity: 0 });
         gsap.set('.vfx-copy-a', { autoAlpha: 0 });
@@ -345,12 +368,12 @@ export function start() {
     }
 
     const styleOf = {
-        top: () => [COLORS.red, 0],
-        design: (leaving) => [leaving ? COLORS.red : COLORS.pink, 0],
-        video: () => [COLORS.cobalt, 0],
-        vfx: () => [COLORS.red, 1],
-        projects: () => [reel.letterColor(room.slide), 0],
-        contact: () => [COLORS.pink, 0],
+        top: () => [COLORS.ink, 0],
+        design: () => [COLORS.ink, 0],
+        video: () => [COLORS.silver, 0],
+        vfx: () => [COLORS.ink, 1],
+        projects: () => [COLORS.silver, 0],
+        contact: () => [COLORS.ink, 0],
     };
 
     function paint(time) {
@@ -359,18 +382,19 @@ export function start() {
 
         // Where one act meets the next, the K is drawn in both styles, split on that line.
         const screening = room.on > 0.5;
-        const act = screening ? 'projects' : currentAct(0);
+        // One pixel of slack: section edges can land on fractions of a pixel.
+        const act = screening ? 'projects' : currentAct(1);
         const next = ACTS[ACTS.indexOf(act) + 1];
         // The room takes over from the ocean in place, so that join has no line.
         const line = next && next !== 'projects' ? sections[next].getBoundingClientRect().top : Infinity;
         const split = line < H;
-        const [above, abovePasses] = styleOf[act](y > marks.design + V);
-        const [below, belowPasses] = split ? styleOf[next](false) : [above, abovePasses];
+        const [above, abovePasses] = styleOf[act]();
+        const [below, belowPasses] = split ? styleOf[next]() : [above, abovePasses];
         uniforms.uAbove.value.set(above);
         uniforms.uBelow.value.set(below);
         uniforms.uPasses.value.set(abovePasses, belowPasses);
         uniforms.uBoundary.value = split ? line : 1e5;
-        uniforms.uCut.value.set(COLORS.red);
+        uniforms.uCut.value.set(COLORS.cut);
 
         uniforms.uDepth.value = Math.max(0.01, k.depth);
         uniforms.uFlat.value = k.flat;
@@ -391,10 +415,10 @@ export function start() {
             lerp(k.x, W * 0.5, back),
             // Docked means attached to the contact section while it scrolls into view.
             lerp(k.y, V * 0.5, back) + k.dock * (marks.end - y) - dive.t * V * 0.6,
-            k.size * (1 + back * 2.6 + dive.t),
-            k.rx + pointer.y * 0.28 * lean + back * 0.9,
-            k.ry + pointer.x * 0.5 * lean - back * TURN * 0.9,
-            k.rz + back * 0.5,
+            k.size * (1 + back * 0.9 + dive.t),
+            k.rx + pointer.y * 0.28 * lean + back * 0.35,
+            k.ry + pointer.x * 0.5 * lean - back * 1.35,
+            k.rz,
         );
 
         const pinTop = $('.pin', sections.video).getBoundingClientRect().top;
@@ -424,7 +448,7 @@ export function start() {
         if (slide < 1) {
             const { position, rotation, scale } = stage.letter;
             const kept = [position.clone(), rotation.clone(), scale.clone()];
-            uniforms.uAbove.value.set(COLORS.red);
+            uniforms.uAbove.value.set(COLORS.ink);
             uniforms.uBoundary.value = 1e5;
             stage.place(stage.letter, poses.top.x, poses.top.y, poses.top.size, pointer.y * 0.28, pointer.x * 0.5, 0);
             reel.film(stage.shootOpening(), W / H);
@@ -443,7 +467,7 @@ export function start() {
             p: lerp(room.p, close, dive.t), aspect: slides.aspect, look, width: W, height: H, depth: stage.camera.position.z, top: offset,
             lamp: { y: Math.min(k.y, projector.y + offset) - dive.t * V * 0.6, size: projector.size },
         });
-        cinema.show({ ...slides, glow: room.glow, beam: room.beam * (1 - dive.t) ** 2, seats: room.seats * (1 - dive.t) });
+        cinema.show({ ...slides, glow: room.glow, beam: room.beam * (1 - dive.t) ** 2, name: room.name });
         stage.renderRoom(cinema, offset, reduced.matches ? Math.min(offset + V, line) : line);
         return reel.playing();
     }
@@ -462,12 +486,12 @@ export function start() {
 
     // Returns false when the link should just be followed.
     function openProject(index, href) {
-        if (!stage || reduced.matches) return false;
         if (dive.t) return true;
-        dive.index = index;
-        document.documentElement.classList.add('diving');
         // So that coming back, by the link or the browser, lands on this project.
         history.replaceState(null, '', `#${reel.id(index)}`);
+        if (!stage || reduced.matches) return false;
+        dive.index = index;
+        document.documentElement.classList.add('diving');
         gsap.to(dive, { t: 1, duration: 0.95, ease: 'power3.in', onUpdate: () => { dirty = true; }, onComplete: () => location.assign(href) });
         return true;
     }
@@ -490,13 +514,19 @@ export function start() {
     }
 
     let barAct = null;
+    let barPaint = null;
     function updateBar() {
         const act = currentAct(28);
-        if (act === barAct) return;
+        // The walls of the cinema reach the menu well before its section does.
+        const shrink = (poses.look.width / W) ** room.p * lerp(1, Math.min(1, ((W / H) * 9) / 16), room.p);
+        const screenTop = lerp(H / 2, poses.look.y, room.p) - (shrink * H) / 2;
+        const paint = act === 'top' && room.on && screenTop > 26 ? 'projects' : act;
+        if (act === barAct && paint === barPaint) return;
         barAct = act;
+        barPaint = paint;
         bar.dataset.act = act;
-        bar.style.setProperty('--bar', BAR[act][0]);
-        bar.style.setProperty('--bar-text', BAR[act][1]);
+        bar.style.setProperty('--bar', BAR[paint][0]);
+        bar.style.setProperty('--bar-text', BAR[paint][1]);
         for (const link of $$('nav a', bar)) {
             if (link.hash === `#${act}`) link.setAttribute('aria-current', 'true');
             else link.removeAttribute('aria-current');
@@ -548,7 +578,7 @@ export function start() {
         const top = pin ? pin.getBoundingClientRect().top : marks.end - window.scrollY;
         Object.assign(k, LETTER, at, { follow: 0, y: at.y + top });
         plate.key = act === 'vfx' ? 1 : 0;
-        Object.assign(room, act === 'projects' ? { on: 1, p: 1, slide: stillSlide, glow: 1, beam: 1, seats: 1 } : ROOM);
+        Object.assign(room, act === 'projects' ? { on: 1, p: 1, slide: stillSlide, glow: 1, beam: 1, name: 1 } : ROOM);
         reel.update(stillSlide);
         plate.clay = plate.final = 1e5;
         plate.waterline = (act === 'vfx' ? at.waterline : V) + top;
@@ -558,14 +588,14 @@ export function start() {
         buildStill();
         const tall = W / V < 0.8;
         stillAt = {
-            top: settle(visible('[data-slot]', sections.top), 'top'),
+            top: settle($('[data-slot]', sections.top), 'top'),
             design: { x: 0, y: 0, size: 1, show: 0 },
             video: tall
                 ? { x: W * 0.52, y: V * 0.33, size: Math.min(V * 0.36, W * 0.66), rx: 0.3, ry: 0.5, twist: 3.2 }
                 : { x: W * 0.69, y: V * 0.53, size: Math.min(V * 0.68, W * 0.4), rx: 0.3, ry: 0.5, twist: 3.2 },
             projects: poses.projector,
             vfx: { ...poses.sea, ry: -0.2, waterline: poses.waterline },
-            contact: settle(visible('[data-slot]', sections.contact), 'contact'),
+            contact: settle($('[data-slot]', sections.contact), 'contact'),
         };
     }
 
@@ -579,17 +609,17 @@ export function start() {
 
     function playIntro() {
         if (reduced.matches || !stage || window.scrollY > V * 0.2) return;
-        const letters = $$('.letter > *', visible('.wordmark', sections.top)).filter((el) => !el.matches('[data-slot]'));
+        const letters = $$('.letter > *', $('.wordmark', sections.top)).filter((el) => !el.matches('[data-slot]'));
         intro.t = 1;
-        gsap.set(letters, { x: -900, scale: 0.2, opacity: 0, transformOrigin: '0% 100%' });
-        gsap.set('.roles a', { y: 24, opacity: 0 });
+        gsap.set(letters, { x: -220, opacity: 0 });
+        gsap.set('.roles a', { y: 16, opacity: 0 });
         const portrait = $('.portrait img');
         gsap.set(portrait, { yPercent: 105 });
-        const rise = () => gsap.to(portrait, { yPercent: 0, duration: 1.1, ease: 'power4.out' });
+        const rise = () => gsap.to(portrait, { yPercent: 0, duration: 1.4, ease: 'power4.out' });
         introduction = gsap.timeline()
-            .call(() => portrait.decode().then(rise, rise), null, 1.55)
-            .to(intro, { t: 0, duration: 1.25, ease: 'power3.inOut' }, 0)
-            .to(letters, { x: 0, scale: 1, opacity: 1, duration: 0.75, ease: 'back.out(1.5)', stagger: (i) => (i % (letters.length / 2)) * 0.045 }, 0.95)
+            .call(() => portrait.decode().then(rise, rise), null, 1.25)
+            .to(intro, { t: 0, duration: 1.4, ease: 'power3.inOut' }, 0)
+            .to(letters, { x: 0, opacity: 1, duration: 0.9, ease: 'power4.out', stagger: 0.04 }, 1.05)
             .to('.roles a', { y: 0, opacity: 1, duration: 0.5, ease: 'power3.out', stagger: 0.07 }, 1.5)
             .set(intro, { t: 0, onComplete: () => { dirty = true; } });
     }
@@ -633,11 +663,18 @@ export function start() {
         const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
         if (step && !event.altKey && !event.ctrlKey && !event.metaKey && currentAct(V / 2) === 'projects') reel.step(step);
     });
-    reduced.addEventListener('change', () => location.reload());
+    // Built for one setting or the other, so start again if it really changes, but not for a flicker
+    // while the page is loading or being left.
+    const startedReduced = reduced.matches;
+    let restart;
+    reduced.addEventListener('change', () => {
+        clearTimeout(restart);
+        restart = setTimeout(() => { if (reduced.matches !== startedReduced) location.reload(); }, 400);
+    });
     stage?.renderer.domElement.addEventListener('webglcontextrestored', () => { dirty = true; });
 
     // Coming back from a project page: start inside its picture and pull out to the room.
-    const arriving = reel.find(location.hash.slice(1));
+    const arriving = returning ? reel.find(returning) : -1;
     const land = () => {
         if (arriving < 0) return;
         if (reduced.matches) {
@@ -680,37 +717,44 @@ function createEditor(outline, k, edit) {
         return parent.appendChild(el);
     };
 
+    // Every straight edge is kept as four samples, so that whatever the redraw does to it can be
+    // turned back into the one bezier that passes through them.
     const anchors = [];
     const handles = [];
+    const edges = [];
     let last = null;
     for (const { type, points: p } of commands) {
         if (type === 'Z') continue;
-        const end = p.slice(-2);
-        if (type === 'C') {
-            handles.push({ from: last, tip: p.slice(0, 2) }, { from: end, tip: p.slice(2, 4) });
+        anchors.push({ at: p });
+        if (type === 'L') {
+            const edge = { samples: [0, 1, 2, 3].map((n) => [lerp(last[0], p[0], n / 3), lerp(last[1], p[1], n / 3)]) };
+            edges.push(edge);
+            // Only the slanted strokes are ever curved.
+            if (last[0] !== p[0] && last[1] !== p[1]) handles.push({ edge, end: 0 }, { edge, end: 1 });
         }
-        anchors.push({ at: end });
-        last = end;
+        last = p;
     }
+    const controls = ([a, b, c, d]) => [0, 1].map((n) => [0, 1].map((axis) => (n
+        ? (2 * a[axis] - 9 * b[axis] + 18 * c[axis] - 5 * d[axis]) / 6
+        : (-5 * a[axis] + 18 * b[axis] - 9 * c[axis] + 2 * d[axis]) / 6)));
     for (const handle of handles) {
         handle.stem = add($('.edit-handles'), 'line', {});
-        handle.knob = add($('.edit-handles'), 'circle', { r: 6 });
+        handle.knob = add($('.edit-handles'), 'circle', { r: 5 });
     }
-    for (const anchor of anchors) anchor.el = add($('.edit-points'), 'rect', { x: -7, y: -7, width: 14, height: 14 });
+    for (const anchor of anchors) anchor.el = add($('.edit-points'), 'rect', { x: -6, y: -6, width: 12, height: 12 });
 
     const group = { t: 0 };
     let start = { x: 150, y: 200, scale: 0.2 };
-    const finish = { x: 142, y: 214, scale: 0.36 };
+    const finish = { x: 120, y: 200, scale: 0.3 };
 
     function draw() {
         const move = (x, y) => morphPoint(x, y, k.arm, k.leg);
-        const d = commands
-            .map(({ type, points: p }) => {
-                let out = type;
-                for (let i = 0; i < p.length; i += 2) out += `${move(p[i], p[i + 1]).map((n) => n.toFixed(1)).join(' ')} `;
-                return out;
-            })
-            .join('');
+        const text = (point) => point.map((n) => n.toFixed(1)).join(' ');
+        for (const edge of edges) {
+            edge.now = edge.samples.map((point) => move(...point));
+            edge.controls = controls(edge.now);
+        }
+        const d = `M${text(edges[0].now[0])}${edges.map(({ now, controls: [a, b] }) => `C${text(a)} ${text(b)} ${text(now[3])}`).join('')}`;
         fill.setAttribute('d', `${d}Z`);
         line.setAttribute('d', `${d}Z`);
 
@@ -719,9 +763,9 @@ function createEditor(outline, k, edit) {
             const scale = Math.min(1, Math.max(0, edit.points * 2 - i / anchors.length));
             el.setAttribute('transform', `translate(${x} ${y}) scale(${scale})`);
         });
-        for (const { from, tip, stem, knob } of handles) {
-            const [ax, ay] = move(...from);
-            const [bx, by] = move(...tip);
+        for (const { edge, end, stem, knob } of handles) {
+            const [ax, ay] = edge.now[end * 3];
+            const [bx, by] = edge.controls[end];
             const x = lerp(ax, bx, edit.handles);
             const y = lerp(ay, by, edit.handles);
             stem.setAttribute('x1', ax);
@@ -733,7 +777,7 @@ function createEditor(outline, k, edit) {
             knob.setAttribute('cy', y);
         }
 
-        const grip = [move(830, -570), move(714, -25)];
+        const grip = [move(674, -720), move(694, 0)];
         const step = Math.max(0, edit.cursor - 1);
         cursor.style.opacity = edit.cursor > 0 ? 1 : 0;
         cursor.setAttribute('transform', `translate(${lerp(grip[0][0], grip[1][0], step)} ${lerp(grip[0][1], grip[1][1], step)})`);

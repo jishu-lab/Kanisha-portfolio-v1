@@ -10,7 +10,7 @@
         <div class="reel-screen"></div>
         <ol class="reel-list">
             {% for project in projects %}
-                <li class="reel-item" data-work="work-{{ project.slug }}" data-room="{{ project.room }}">
+                <li class="reel-item" data-work="work-{{ project.slug }}">
                     {% if project.video %}
                         <video class="reel-media" src="{{ asset(project.video) }}" poster="{{ asset(project.image) }}" controls muted loop playsinline preload="none" tabindex="-1"></video>
                     {% else %}
